@@ -136,8 +136,6 @@ type AttributeFieldRowProps = {
     inherited?: boolean;
     onActivateOverride?: () => void;
     onReset?: () => void;
-    /** Nur Variantenattribut: am Basisprodukt gibt es dafür keinen Wert. */
-    variantOnly?: boolean;
     error?: string;
     cellErrors?: Record<string, string>;
 };
@@ -155,12 +153,11 @@ export function AttributeFieldRow({
     inherited,
     onActivateOverride,
     onReset,
-    variantOnly = false,
     error,
     cellErrors,
 }: AttributeFieldRowProps) {
     const showInheritance = inherited !== undefined;
-    const disabled = !canWrite || variantOnly || inherited === true;
+    const disabled = !canWrite || inherited === true;
     const field: FieldAttribute = attribute;
 
     return (
@@ -178,10 +175,7 @@ export function AttributeFieldRow({
                     )}
                 </label>
 
-                {variantOnly ? (
-                    <Badge variant="outline">Je Variante</Badge>
-                ) : (
-                    showInheritance &&
+                {showInheritance &&
                     (inherited ? (
                         <Badge variant="secondary" data-test="inherited-badge">
                             <Link2 />
@@ -200,8 +194,7 @@ export function AttributeFieldRow({
                                 Zurücksetzen
                             </Button>
                         )
-                    ))
-                )}
+                    ))}
             </div>
 
             <AttributeField
@@ -216,12 +209,6 @@ export function AttributeFieldRow({
             {attribute.description && (
                 <p className="mt-1 text-xs text-muted-foreground">
                     {attribute.description}
-                </p>
-            )}
-
-            {variantOnly && (
-                <p className="mt-1 text-xs text-muted-foreground">
-                    Dieses Attribut wird je Variante gepflegt.
                 </p>
             )}
 
@@ -254,8 +241,6 @@ type AttributeGridProps = {
     overrideActive?: Set<number>;
     onActivateOverride?: (attributeId: number) => void;
     onReset?: (attributeId: number) => void;
-    /** Nur Variantenattribute, die am Basisprodukt schreibgeschützt sind. */
-    readOnlyIds?: Set<number>;
     errors?: Record<number, string>;
     cellErrors?: Record<number, Record<string, string>>;
     emptyLabel?: string;
@@ -275,7 +260,6 @@ export function AttributeGrid({
     overrideActive,
     onActivateOverride,
     onReset,
-    readOnlyIds,
     errors = {},
     cellErrors = {},
     emptyLabel = 'Keine Attribute in diesem Reiter.',
@@ -309,7 +293,6 @@ export function AttributeGrid({
                         onActivateOverride?.(attribute.id)
                     }
                     onReset={() => onReset?.(attribute.id)}
-                    variantOnly={readOnlyIds?.has(attribute.id) ?? false}
                     error={errors[attribute.id]}
                     cellErrors={cellErrors[attribute.id]}
                 />

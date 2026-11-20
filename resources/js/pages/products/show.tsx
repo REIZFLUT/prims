@@ -360,9 +360,18 @@ export function ProductAttributesPanel({
     attributeValues: Record<number, AttributeValue>;
     canWrite: boolean;
 }) {
+    // Reine Variantenattribute haben am Basisprodukt keinen Wert; sie erscheinen
+    // nur in der Variante. Reiter, die dadurch leer werden, fallen weg.
+    const productAttributes = useMemo(
+        () =>
+            attributes.filter(
+                (attribute) => attribute.applies_to === 'product',
+            ),
+        [attributes],
+    );
     const tabs = useMemo(
-        () => buildAttributeTabs(attributeGroups, attributes),
-        [attributeGroups, attributes],
+        () => buildAttributeTabs(attributeGroups, productAttributes),
+        [attributeGroups, productAttributes],
     );
     const [activeTab, setActiveTab] = useState<string | null>(
         tabs[0]?.key ?? null,
@@ -370,7 +379,7 @@ export function ProductAttributesPanel({
     // Aus den Props vorbelegt, damit das Raster schon im ersten Durchlauf die
     // gespeicherten Werte zeigt (und nicht kurz leer ist).
     const [values, setValues] = useState<Record<number, AttributeValue>>(() =>
-        productValues(attributes, attributeValues),
+        productValues(productAttributes, attributeValues),
     );
     const [dirty, setDirty] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -388,23 +397,14 @@ export function ProductAttributesPanel({
             return;
         }
 
-        setValues(productValues(attributes, attributeValues));
-    }, [attributes, attributeValues, dirty]);
+        setValues(productValues(productAttributes, attributeValues));
+    }, [productAttributes, attributeValues, dirty]);
 
     const setValue = (attributeId: number, value: AttributeValue) => {
         setValues((previous) => ({ ...previous, [attributeId]: value }));
         setDirty(true);
     };
 
-    const variantOnlyIds = useMemo(
-        () =>
-            new Set(
-                attributes
-                    .filter((attribute) => attribute.applies_to !== 'product')
-                    .map((attribute) => attribute.id),
-            ),
-        [attributes],
-    );
     const { fieldErrors, cellErrors } = useAttributeErrors(errors);
 
     const save = () => {
@@ -414,7 +414,7 @@ export function ProductAttributesPanel({
         router.put(
             ProductController.updateAttributes.url(product.id),
             {
-                attributes: productAttributePayload(attributes, values),
+                attributes: productAttributePayload(productAttributes, values),
             },
             {
                 preserveScroll: true,
@@ -435,6 +435,15 @@ export function ProductAttributesPanel({
         );
     }
 
+    if (productAttributes.length === 0) {
+        return (
+            <p className="rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground">
+                Alle Attribute dieses Basistyps werden je Variante gepflegt.
+                Wähle eine Variante, um sie zu bearbeiten.
+            </p>
+        );
+    }
+
     return (
         <div className="flex flex-col gap-5">
             <AttributeTabBar
@@ -449,7 +458,6 @@ export function ProductAttributesPanel({
                 values={values}
                 onChange={setValue}
                 canWrite={canWrite}
-                readOnlyIds={variantOnlyIds}
                 errors={fieldErrors}
                 cellErrors={cellErrors}
             />
