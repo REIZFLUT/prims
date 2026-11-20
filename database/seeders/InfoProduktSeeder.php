@@ -217,7 +217,7 @@ class InfoProduktSeeder extends Seeder
      * 1_Grunddaten, Variantenwerte aus 2_Produktart_Standardvariante,
      * 3_Details und 5_Preiseingaben.
      *
-     * @param  Collection<int, ProductAttribute>  $shared
+     * @param  Collection<string, ProductAttribute>  $shared
      * @param  array<string, ProductAttribute>  $own
      */
     private function seedProduct(ProductType $type, Collection $shared, array $own): void
@@ -307,7 +307,7 @@ class InfoProduktSeeder extends Seeder
     }
 
     /**
-     * @param  Collection<int, ProductAttribute>  $shared
+     * @param  Collection<string, ProductAttribute>  $shared
      * @param  array<string, ProductAttribute>  $own
      * @param  array<string, mixed>  $values
      */
