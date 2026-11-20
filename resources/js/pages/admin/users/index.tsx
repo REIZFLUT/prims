@@ -1,48 +1,48 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
-    KeyRound,
-    MoreHorizontal,
-    Pencil,
-    Plus,
-    Search,
-    ShieldCheck,
-    Trash2,
-} from 'lucide-react';
+    Badge,
+    Body1,
+    Body1Strong,
+    Button,
+    Caption1,
+    Checkbox,
+    Dropdown,
+    Field,
+    Input,
+    Menu,
+    MenuDivider,
+    MenuItem,
+    MenuList,
+    MenuPopover,
+    MenuTrigger,
+    Option,
+    Table,
+    TableBody,
+    TableCell,
+    TableHeader,
+    TableHeaderCell,
+    TableRow,
+    makeStyles,
+    tokens,
+} from '@fluentui/react-components';
+import {
+    Add20Regular,
+    Delete20Regular,
+    Edit20Regular,
+    Key20Regular,
+    MoreHorizontal20Regular,
+    Search20Regular,
+    ShieldCheckmark16Regular,
+} from '@fluentui/react-icons';
 import { useMemo, useState } from 'react';
-import type { FormEvent } from 'react';
-import { toast } from '@/lib/toast';
 import UserController from '@/actions/App/Http/Controllers/Admin/UserController';
-import Heading from '@/components/heading';
-import InputError from '@/components/input-error';
+import { ConfirmDialog } from '@/components/fluent/confirm-dialog';
+import { FormDialog } from '@/components/fluent/form-dialog';
+import { Page, PageHeader } from '@/components/fluent/page';
+import { useTableStyles } from '@/components/fluent/table-styles';
 import PasswordInput from '@/components/password-input';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { usePermissions } from '@/hooks/use-permissions';
+import { toast } from '@/lib/toast';
 import { index } from '@/routes/admin/users';
 
 type RoleOption = {
@@ -69,11 +69,22 @@ type Props = {
     defaultRoleId: number | null;
 };
 
+const useStyles = makeStyles({
+    search: { maxWidth: '360px', width: '100%' },
+    muted: { color: tokens.colorNeutralForeground3 },
+    self: {
+        marginLeft: tokens.spacingHorizontalS,
+        color: tokens.colorNeutralForeground3,
+    },
+});
+
 function firstError(errors: Record<string, string>): string {
     return Object.values(errors)[0] ?? 'Aktion fehlgeschlagen.';
 }
 
 export default function UsersIndex({ users, roles, defaultRoleId }: Props) {
+    const styles = useStyles();
+    const table = useTableStyles();
     const { auth } = usePage().props;
     const { can, isAdmin } = usePermissions();
     const [search, setSearch] = useState('');
@@ -113,188 +124,212 @@ export default function UsersIndex({ users, roles, defaultRoleId }: Props) {
         <>
             <Head title="Benutzer" />
 
-            <div className="flex flex-col gap-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading
-                        title="Benutzer"
-                        description="Konten anlegen, Rollen zuweisen und Zugänge sperren"
-                    />
+            <Page>
+                <PageHeader
+                    title="Benutzer"
+                    description="Konten anlegen, Rollen zuweisen und Zugänge sperren"
+                    actions={
+                        can('users.create') && (
+                            <Button
+                                appearance="primary"
+                                icon={<Add20Regular />}
+                                onClick={() => setEditing('new')}
+                            >
+                                Benutzer anlegen
+                            </Button>
+                        )
+                    }
+                />
 
-                    {can('users.create') && (
-                        <Button onClick={() => setEditing('new')}>
-                            <Plus />
-                            Benutzer anlegen
-                        </Button>
-                    )}
-                </div>
+                <Input
+                    className={styles.search}
+                    value={search}
+                    onChange={(_, data) => setSearch(data.value)}
+                    placeholder="Name, E-Mail oder Rolle suchen"
+                    aria-label="Benutzer suchen"
+                    contentBefore={<Search20Regular />}
+                />
 
-                <div className="relative max-w-sm">
-                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                        value={search}
-                        onChange={(event) => setSearch(event.target.value)}
-                        placeholder="Name, E-Mail oder Rolle suchen"
-                        className="pl-9"
-                        aria-label="Benutzer suchen"
-                    />
-                </div>
-
-                <div className="overflow-x-auto rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                    <table className="w-full text-sm">
-                        <thead className="bg-muted/50 text-left text-muted-foreground">
-                            <tr>
-                                <th className="px-4 py-3 font-medium">Name</th>
-                                <th className="px-4 py-3 font-medium">Rolle</th>
-                                <th className="px-4 py-3 font-medium">
-                                    Status
-                                </th>
-                                <th className="px-4 py-3 font-medium">2FA</th>
-                                <th className="w-12 px-4 py-3">
-                                    <span className="sr-only">Aktionen</span>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                <div className={table.wrap}>
+                    <Table aria-label="Benutzer" className={table.table}>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHeaderCell>Name</TableHeaderCell>
+                                <TableHeaderCell>Rolle</TableHeaderCell>
+                                <TableHeaderCell>Status</TableHeaderCell>
+                                <TableHeaderCell>2FA</TableHeaderCell>
+                                <TableHeaderCell
+                                    className={table.actionsCell}
+                                    aria-label="Aktionen"
+                                />
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {filtered.map((user) => (
-                                <tr
+                                <TableRow
                                     key={user.id}
-                                    className="border-t border-sidebar-border/70 dark:border-sidebar-border"
                                     data-test={`user-row-${user.email}`}
                                 >
-                                    <td className="px-4 py-3">
-                                        <div className="font-medium">
-                                            {user.name}
-                                            {user.id === auth.user.id && (
-                                                <span className="ml-2 text-xs font-normal text-muted-foreground">
-                                                    (du)
-                                                </span>
-                                            )}
+                                    <TableCell>
+                                        <div className={table.stacked}>
+                                            <Body1Strong>
+                                                {user.name}
+                                                {user.id === auth.user.id && (
+                                                    <Caption1
+                                                        className={styles.self}
+                                                    >
+                                                        (du)
+                                                    </Caption1>
+                                                )}
+                                            </Body1Strong>
+                                            <Caption1 className={styles.muted}>
+                                                {user.email}
+                                            </Caption1>
                                         </div>
-                                        <div className="text-muted-foreground">
-                                            {user.email}
-                                        </div>
-                                    </td>
-                                    <td className="px-4 py-3">
+                                    </TableCell>
+                                    <TableCell>
                                         {user.role ? (
                                             <Badge
-                                                variant={
+                                                appearance={
                                                     user.role.full_access
-                                                        ? 'default'
-                                                        : 'secondary'
+                                                        ? 'filled'
+                                                        : 'tint'
+                                                }
+                                                color={
+                                                    user.role.full_access
+                                                        ? 'brand'
+                                                        : 'informative'
+                                                }
+                                                icon={
+                                                    user.role.full_access ? (
+                                                        <ShieldCheckmark16Regular />
+                                                    ) : undefined
                                                 }
                                             >
-                                                {user.role.full_access && (
-                                                    <ShieldCheck />
-                                                )}
                                                 {user.role.name}
                                             </Badge>
                                         ) : (
-                                            <span className="text-muted-foreground">
+                                            <Body1 className={styles.muted}>
                                                 Keine Rolle
-                                            </span>
+                                            </Body1>
                                         )}
-                                    </td>
-                                    <td className="px-4 py-3">
+                                    </TableCell>
+                                    <TableCell>
                                         {user.is_active ? (
-                                            <Badge variant="outline">
+                                            <Badge
+                                                appearance="tint"
+                                                color="success"
+                                            >
                                                 Aktiv
                                             </Badge>
                                         ) : (
-                                            <Badge variant="destructive">
+                                            <Badge
+                                                appearance="tint"
+                                                color="danger"
+                                            >
                                                 Deaktiviert
                                             </Badge>
                                         )}
-                                    </td>
-                                    <td className="px-4 py-3 text-muted-foreground">
+                                    </TableCell>
+                                    <TableCell className={styles.muted}>
                                         {user.two_factor_enabled
                                             ? 'Aktiv'
                                             : '–'}
-                                    </td>
-                                    <td className="px-4 py-3 text-right">
+                                    </TableCell>
+                                    <TableCell className={table.actionsCell}>
                                         {mayManage(user) &&
                                             (can('users.update') ||
                                                 can('users.delete')) && (
-                                                <DropdownMenu modal={false}>
-                                                    <DropdownMenuTrigger
-                                                        asChild
+                                                <Menu positioning="below-end">
+                                                    <MenuTrigger
+                                                        disableButtonEnhancement
                                                     >
                                                         <Button
-                                                            variant="ghost"
-                                                            size="icon"
+                                                            appearance="subtle"
+                                                            icon={
+                                                                <MoreHorizontal20Regular />
+                                                            }
                                                             aria-label={`Aktionen für ${user.name}`}
-                                                        >
-                                                            <MoreHorizontal />
-                                                        </Button>
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="end">
-                                                        {can(
-                                                            'users.update',
-                                                        ) && (
-                                                            <>
-                                                                <DropdownMenuItem
-                                                                    onSelect={() =>
-                                                                        setEditing(
-                                                                            user,
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    <Pencil />
-                                                                    Bearbeiten
-                                                                </DropdownMenuItem>
-                                                                <DropdownMenuItem
-                                                                    onSelect={() =>
-                                                                        sendPasswordLink(
-                                                                            user,
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    <KeyRound />
-                                                                    Link zum
-                                                                    Passwort-Setzen
-                                                                    senden
-                                                                </DropdownMenuItem>
-                                                            </>
-                                                        )}
-                                                        {can('users.delete') &&
-                                                            user.id !==
-                                                                auth.user
-                                                                    .id && (
+                                                        />
+                                                    </MenuTrigger>
+                                                    <MenuPopover>
+                                                        <MenuList>
+                                                            {can(
+                                                                'users.update',
+                                                            ) && (
                                                                 <>
-                                                                    <DropdownMenuSeparator />
-                                                                    <DropdownMenuItem
-                                                                        variant="destructive"
-                                                                        onSelect={() =>
-                                                                            setDeleting(
+                                                                    <MenuItem
+                                                                        icon={
+                                                                            <Edit20Regular />
+                                                                        }
+                                                                        onClick={() =>
+                                                                            setEditing(
                                                                                 user,
                                                                             )
                                                                         }
                                                                     >
-                                                                        <Trash2 />
-                                                                        Löschen
-                                                                    </DropdownMenuItem>
+                                                                        Bearbeiten
+                                                                    </MenuItem>
+                                                                    <MenuItem
+                                                                        icon={
+                                                                            <Key20Regular />
+                                                                        }
+                                                                        onClick={() =>
+                                                                            sendPasswordLink(
+                                                                                user,
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        Link zum
+                                                                        Passwort-Setzen
+                                                                        senden
+                                                                    </MenuItem>
                                                                 </>
                                                             )}
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
+                                                            {can(
+                                                                'users.delete',
+                                                            ) &&
+                                                                user.id !==
+                                                                    auth.user
+                                                                        .id && (
+                                                                    <>
+                                                                        <MenuDivider />
+                                                                        <MenuItem
+                                                                            icon={
+                                                                                <Delete20Regular />
+                                                                            }
+                                                                            onClick={() =>
+                                                                                setDeleting(
+                                                                                    user,
+                                                                                )
+                                                                            }
+                                                                        >
+                                                                            Löschen
+                                                                        </MenuItem>
+                                                                    </>
+                                                                )}
+                                                        </MenuList>
+                                                    </MenuPopover>
+                                                </Menu>
                                             )}
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             ))}
 
                             {filtered.length === 0 && (
-                                <tr>
-                                    <td
+                                <TableRow>
+                                    <TableCell
                                         colSpan={5}
-                                        className="px-4 py-8 text-center text-muted-foreground"
+                                        className={table.empty}
                                     >
                                         Keine Benutzer gefunden.
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             )}
-                        </tbody>
-                    </table>
+                        </TableBody>
+                    </Table>
                 </div>
-            </div>
+            </Page>
 
             {editing !== null && (
                 <UserDialog
@@ -341,9 +376,11 @@ function UserDialog({
         password_confirmation: '',
     });
 
-    const submit = (event: FormEvent) => {
-        event.preventDefault();
+    const selectedRole = roles.find(
+        (role) => String(role.id) === form.data.role_id,
+    );
 
+    const submit = () => {
         form.submit(
             user ? UserController.update(user.id) : UserController.store(),
             {
@@ -354,147 +391,104 @@ function UserDialog({
     };
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="sm:max-w-lg">
-                <form onSubmit={submit} className="space-y-6">
-                    <DialogHeader>
-                        <DialogTitle>
-                            {user ? 'Benutzer bearbeiten' : 'Benutzer anlegen'}
-                        </DialogTitle>
-                        <DialogDescription>
-                            {user
-                                ? 'Name, E-Mail, Rolle und Status ändern.'
-                                : 'Ohne Passwort bekommt der Benutzer eine E-Mail, mit der er sein Passwort selbst setzt.'}
-                        </DialogDescription>
-                    </DialogHeader>
+        <FormDialog
+            title={user ? 'Benutzer bearbeiten' : 'Benutzer anlegen'}
+            description={
+                user
+                    ? 'Name, E-Mail, Rolle und Status ändern.'
+                    : 'Ohne Passwort bekommt der Benutzer eine E-Mail, mit der er sein Passwort selbst setzt.'
+            }
+            submitLabel={user ? 'Speichern' : 'Anlegen'}
+            processing={form.processing}
+            submitTest="save-user-button"
+            onSubmit={submit}
+            onClose={onClose}
+        >
+            <Field label="Name" required validationMessage={form.errors.name}>
+                <Input
+                    id="user-name"
+                    value={form.data.name}
+                    onChange={(_, data) => form.setData('name', data.value)}
+                    autoComplete="off"
+                />
+            </Field>
 
-                    <div className="grid gap-2">
-                        <Label htmlFor="user-name">Name</Label>
-                        <Input
-                            id="user-name"
-                            value={form.data.name}
-                            onChange={(event) =>
-                                form.setData('name', event.target.value)
-                            }
-                            required
-                            autoComplete="off"
-                        />
-                        <InputError message={form.errors.name} />
-                    </div>
+            <Field
+                label="E-Mail-Adresse"
+                required
+                validationMessage={form.errors.email}
+            >
+                <Input
+                    id="user-email"
+                    type="email"
+                    value={form.data.email}
+                    onChange={(_, data) => form.setData('email', data.value)}
+                    autoComplete="off"
+                />
+            </Field>
 
-                    <div className="grid gap-2">
-                        <Label htmlFor="user-email">E-Mail-Adresse</Label>
-                        <Input
-                            id="user-email"
-                            type="email"
-                            value={form.data.email}
-                            onChange={(event) =>
-                                form.setData('email', event.target.value)
-                            }
-                            required
-                            autoComplete="off"
-                        />
-                        <InputError message={form.errors.email} />
-                    </div>
+            <Field label="Rolle" validationMessage={form.errors.role_id}>
+                <Dropdown
+                    id="user-role"
+                    placeholder="Rolle wählen"
+                    value={selectedRole?.name ?? ''}
+                    selectedOptions={
+                        form.data.role_id ? [form.data.role_id] : []
+                    }
+                    onOptionSelect={(_, data) =>
+                        form.setData('role_id', data.optionValue ?? '')
+                    }
+                >
+                    {roles.map((role) => (
+                        <Option key={role.id} value={String(role.id)}>
+                            {role.name}
+                        </Option>
+                    ))}
+                </Dropdown>
+            </Field>
 
-                    <div className="grid gap-2">
-                        <Label htmlFor="user-role">Rolle</Label>
-                        <Select
-                            value={form.data.role_id}
-                            onValueChange={(value) =>
-                                form.setData('role_id', value)
-                            }
-                        >
-                            <SelectTrigger id="user-role" className="w-full">
-                                <SelectValue placeholder="Rolle wählen" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {roles.map((role) => (
-                                    <SelectItem
-                                        key={role.id}
-                                        value={String(role.id)}
-                                    >
-                                        {role.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        <InputError message={form.errors.role_id} />
-                    </div>
+            <Field validationMessage={form.errors.is_active}>
+                <Checkbox
+                    id="user-active"
+                    label="Aktiv – darf sich anmelden"
+                    checked={form.data.is_active}
+                    disabled={isSelf}
+                    onChange={(_, data) =>
+                        form.setData('is_active', data.checked === true)
+                    }
+                />
+            </Field>
 
-                    <div className="flex items-center gap-3">
-                        <Checkbox
-                            id="user-active"
-                            checked={form.data.is_active}
-                            disabled={isSelf}
-                            onCheckedChange={(checked) =>
-                                form.setData('is_active', checked === true)
-                            }
-                        />
-                        <Label htmlFor="user-active">
-                            Aktiv – darf sich anmelden
-                        </Label>
-                    </div>
-                    <InputError message={form.errors.is_active} />
+            <Field
+                label={user ? 'Neues Passwort' : 'Passwort'}
+                validationMessage={form.errors.password}
+            >
+                <PasswordInput
+                    id="user-password"
+                    value={form.data.password}
+                    onChange={(_, data) => form.setData('password', data.value)}
+                    autoComplete="new-password"
+                    placeholder={
+                        user
+                            ? 'Leer lassen: bleibt unverändert'
+                            : 'Leer lassen: Einladung per E-Mail'
+                    }
+                />
+            </Field>
 
-                    <div className="grid gap-2">
-                        <Label htmlFor="user-password">
-                            {user ? 'Neues Passwort' : 'Passwort'}
-                        </Label>
-                        <PasswordInput
-                            id="user-password"
-                            value={form.data.password}
-                            onChange={(event) =>
-                                form.setData('password', event.target.value)
-                            }
-                            autoComplete="new-password"
-                            placeholder={
-                                user
-                                    ? 'Leer lassen: bleibt unverändert'
-                                    : 'Leer lassen: Einladung per E-Mail'
-                            }
-                        />
-                        <InputError message={form.errors.password} />
-                    </div>
-
-                    {form.data.password !== '' && (
-                        <div className="grid gap-2">
-                            <Label htmlFor="user-password-confirmation">
-                                Passwort bestätigen
-                            </Label>
-                            <PasswordInput
-                                id="user-password-confirmation"
-                                value={form.data.password_confirmation}
-                                onChange={(event) =>
-                                    form.setData(
-                                        'password_confirmation',
-                                        event.target.value,
-                                    )
-                                }
-                                autoComplete="new-password"
-                            />
-                        </div>
-                    )}
-
-                    <DialogFooter className="gap-2">
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={onClose}
-                        >
-                            Abbrechen
-                        </Button>
-                        <Button
-                            type="submit"
-                            disabled={form.processing}
-                            data-test="save-user-button"
-                        >
-                            {user ? 'Speichern' : 'Anlegen'}
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
+            {form.data.password !== '' && (
+                <Field label="Passwort bestätigen">
+                    <PasswordInput
+                        id="user-password-confirmation"
+                        value={form.data.password_confirmation}
+                        onChange={(_, data) =>
+                            form.setData('password_confirmation', data.value)
+                        }
+                        autoComplete="new-password"
+                    />
+                </Field>
+            )}
+        </FormDialog>
     );
 }
 
@@ -525,34 +519,17 @@ function DeleteUserDialog({
     };
 
     return (
-        <Dialog
+        <ConfirmDialog
             open={user !== null}
-            onOpenChange={(open) => !open && onClose()}
+            title="Benutzer löschen?"
+            processing={processing}
+            confirmTest="confirm-delete-user-button"
+            onConfirm={confirm}
+            onClose={onClose}
         >
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Benutzer löschen?</DialogTitle>
-                    <DialogDescription>
-                        {user?.name} ({user?.email}) wird endgültig gelöscht.
-                        Wer nur vorübergehend keinen Zugang haben soll, wird
-                        besser deaktiviert.
-                    </DialogDescription>
-                </DialogHeader>
-                <DialogFooter className="gap-2">
-                    <Button variant="secondary" onClick={onClose}>
-                        Abbrechen
-                    </Button>
-                    <Button
-                        variant="destructive"
-                        onClick={confirm}
-                        disabled={processing}
-                        data-test="confirm-delete-user-button"
-                    >
-                        Löschen
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+            {user?.name} ({user?.email}) wird endgültig gelöscht. Wer nur
+            vorübergehend keinen Zugang haben soll, wird besser deaktiviert.
+        </ConfirmDialog>
     );
 }
 

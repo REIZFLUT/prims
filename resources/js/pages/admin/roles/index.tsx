@@ -1,25 +1,42 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { Pencil, Plus, ShieldCheck, Trash2, Users } from 'lucide-react';
-import { useState } from 'react';
-import type { FormEvent } from 'react';
-import { toast } from '@/lib/toast';
-import RoleController from '@/actions/App/Http/Controllers/Admin/RoleController';
-import Heading from '@/components/heading';
-import InputError from '@/components/input-error';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+    Badge,
+    Body1,
+    Button,
+    Caption1,
+    Card,
+    CardHeader,
+    Checkbox,
+    Field,
+    Input,
+    Subtitle2,
+    Table,
+    TableBody,
+    TableCell,
+    TableHeader,
+    TableHeaderCell,
+    TableRow,
+    Textarea,
+    Tooltip,
+    makeStyles,
+    tokens,
+} from '@fluentui/react-components';
+import {
+    Add20Regular,
+    Delete20Regular,
+    Edit20Regular,
+    People16Regular,
+    ShieldCheckmark20Regular,
+} from '@fluentui/react-icons';
+import { useState } from 'react';
+import RoleController from '@/actions/App/Http/Controllers/Admin/RoleController';
+import { ConfirmDialog } from '@/components/fluent/confirm-dialog';
+import { FormDialog } from '@/components/fluent/form-dialog';
+import { Page, PageHeader } from '@/components/fluent/page';
+import { useTableStyles } from '@/components/fluent/table-styles';
+import InputError from '@/components/input-error';
 import { usePermissions } from '@/hooks/use-permissions';
+import { toast } from '@/lib/toast';
 import { index } from '@/routes/admin/roles';
 
 type PermissionMap = Record<string, string[]>;
@@ -42,7 +59,32 @@ type Props = {
 
 const WRITE_ABILITIES = ['create', 'update', 'delete'];
 
+const useStyles = makeStyles({
+    grid: {
+        display: 'grid',
+        gap: tokens.spacingHorizontalL,
+        gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
+    },
+    card: { height: '100%' },
+    title: {
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: tokens.spacingHorizontalS,
+    },
+    muted: { color: tokens.colorNeutralForeground3 },
+    footer: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: tokens.spacingHorizontalXS,
+        marginTop: 'auto',
+        color: tokens.colorNeutralForeground3,
+    },
+    matrix: { minWidth: '560px' },
+});
+
 export default function RolesIndex({ roles, areas, abilities }: Props) {
+    const styles = useStyles();
     const { can, isAdmin } = usePermissions();
     const [editing, setEditing] = useState<ManagedRole | 'new' | null>(null);
     const [deleting, setDeleting] = useState<ManagedRole | null>(null);
@@ -66,85 +108,108 @@ export default function RolesIndex({ roles, areas, abilities }: Props) {
         <>
             <Head title="Rollen" />
 
-            <div className="flex flex-col gap-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading
-                        title="Rollen"
-                        description="Rechte je Bereich bündeln und Benutzern zuweisen"
-                    />
+            <Page>
+                <PageHeader
+                    title="Rollen"
+                    description="Rechte je Bereich bündeln und Benutzern zuweisen"
+                    actions={
+                        can('roles.create') && (
+                            <Button
+                                appearance="primary"
+                                icon={<Add20Regular />}
+                                onClick={() => setEditing('new')}
+                            >
+                                Rolle anlegen
+                            </Button>
+                        )
+                    }
+                />
 
-                    {can('roles.create') && (
-                        <Button onClick={() => setEditing('new')}>
-                            <Plus />
-                            Rolle anlegen
-                        </Button>
-                    )}
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <div className={styles.grid}>
                     {roles.map((role) => (
-                        <div
+                        <Card
                             key={role.id}
-                            className="flex flex-col gap-3 rounded-xl border border-sidebar-border/70 p-4 dark:border-sidebar-border"
+                            className={styles.card}
                             data-test={`role-card-${role.name}`}
                         >
-                            <div className="flex items-start justify-between gap-2">
-                                <div className="space-y-1">
-                                    <div className="flex flex-wrap items-center gap-2 font-medium">
-                                        {role.full_access && (
-                                            <ShieldCheck className="size-4" />
-                                        )}
-                                        {role.name}
+                            <CardHeader
+                                image={
+                                    role.full_access ? (
+                                        <ShieldCheckmark20Regular />
+                                    ) : undefined
+                                }
+                                header={
+                                    <span className={styles.title}>
+                                        <Subtitle2>{role.name}</Subtitle2>
                                         {role.is_system && (
-                                            <Badge variant="outline">
+                                            <Badge
+                                                appearance="outline"
+                                                color="informative"
+                                            >
                                                 System
                                             </Badge>
                                         )}
-                                    </div>
-                                    {role.description && (
-                                        <p className="text-sm text-muted-foreground">
+                                    </span>
+                                }
+                                description={
+                                    role.description ? (
+                                        <Caption1 className={styles.muted}>
                                             {role.description}
-                                        </p>
-                                    )}
-                                </div>
+                                        </Caption1>
+                                    ) : undefined
+                                }
+                                action={
+                                    <span>
+                                        {can('roles.update') &&
+                                            (isAdmin || !role.full_access) && (
+                                                <Tooltip
+                                                    content="Bearbeiten"
+                                                    relationship="label"
+                                                >
+                                                    <Button
+                                                        appearance="subtle"
+                                                        icon={<Edit20Regular />}
+                                                        onClick={() =>
+                                                            setEditing(role)
+                                                        }
+                                                        aria-label={`${role.name} bearbeiten`}
+                                                    />
+                                                </Tooltip>
+                                            )}
+                                        {can('roles.delete') &&
+                                            !role.is_system && (
+                                                <Tooltip
+                                                    content="Löschen"
+                                                    relationship="label"
+                                                >
+                                                    <Button
+                                                        appearance="subtle"
+                                                        icon={
+                                                            <Delete20Regular />
+                                                        }
+                                                        onClick={() =>
+                                                            setDeleting(role)
+                                                        }
+                                                        aria-label={`${role.name} löschen`}
+                                                    />
+                                                </Tooltip>
+                                            )}
+                                    </span>
+                                }
+                            />
 
-                                <div className="flex shrink-0 gap-1">
-                                    {can('roles.update') &&
-                                        (isAdmin || !role.full_access) && (
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                onClick={() => setEditing(role)}
-                                                aria-label={`${role.name} bearbeiten`}
-                                            >
-                                                <Pencil />
-                                            </Button>
-                                        )}
-                                    {can('roles.delete') && !role.is_system && (
-                                        <Button
-                                            variant="ghost"
-                                            size="icon"
-                                            onClick={() => setDeleting(role)}
-                                            aria-label={`${role.name} löschen`}
-                                        >
-                                            <Trash2 />
-                                        </Button>
-                                    )}
-                                </div>
-                            </div>
+                            <Body1>{summary(role)}</Body1>
 
-                            <p className="text-sm">{summary(role)}</p>
-
-                            <div className="mt-auto flex items-center gap-1.5 text-xs text-muted-foreground">
-                                <Users className="size-3.5" />
+                            <Caption1 className={styles.footer}>
+                                <People16Regular />
                                 {role.users_count === 1
                                     ? '1 Benutzer'
                                     : `${role.users_count} Benutzer`}
-                            </div>
-                        </div>
+                            </Caption1>
+                        </Card>
                     ))}
                 </div>
-            </div>
+            </Page>
 
             {editing !== null && (
                 <RoleDialog
@@ -174,6 +239,8 @@ function RoleDialog({
     abilities: Record<string, string>;
     onClose: () => void;
 }) {
+    const styles = useStyles();
+    const table = useTableStyles();
     const { can, isAdmin } = usePermissions();
     const form = useForm<{
         name: string;
@@ -217,9 +284,7 @@ function RoleDialog({
         });
     };
 
-    const submit = (event: FormEvent) => {
-        event.preventDefault();
-
+    const submit = () => {
         form.submit(
             role ? RoleController.update(role.id) : RoleController.store(),
             {
@@ -230,135 +295,93 @@ function RoleDialog({
     };
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="sm:max-w-2xl">
-                <form onSubmit={submit} className="space-y-6">
-                    <DialogHeader>
-                        <DialogTitle>
-                            {role ? 'Rolle bearbeiten' : 'Rolle anlegen'}
-                        </DialogTitle>
-                        <DialogDescription>
-                            {fullAccess
-                                ? 'Diese Rolle hat Vollzugriff. Ihre Rechte lassen sich nicht einschränken.'
-                                : 'Rechte je Bereich. Anlegen, Bearbeiten und Löschen schließen Sehen ein.'}
-                        </DialogDescription>
-                    </DialogHeader>
+        <FormDialog
+            size="large"
+            title={role ? 'Rolle bearbeiten' : 'Rolle anlegen'}
+            description={
+                fullAccess
+                    ? 'Diese Rolle hat Vollzugriff. Ihre Rechte lassen sich nicht einschränken.'
+                    : 'Rechte je Bereich. Anlegen, Bearbeiten und Löschen schließen Sehen ein.'
+            }
+            submitLabel={role ? 'Speichern' : 'Anlegen'}
+            processing={form.processing}
+            submitTest="save-role-button"
+            onSubmit={submit}
+            onClose={onClose}
+        >
+            <Field label="Name" required validationMessage={form.errors.name}>
+                <Input
+                    id="role-name"
+                    value={form.data.name}
+                    onChange={(_, data) => form.setData('name', data.value)}
+                    autoComplete="off"
+                />
+            </Field>
 
-                    <div className="grid gap-2">
-                        <Label htmlFor="role-name">Name</Label>
-                        <Input
-                            id="role-name"
-                            value={form.data.name}
-                            onChange={(event) =>
-                                form.setData('name', event.target.value)
-                            }
-                            required
-                            autoComplete="off"
-                        />
-                        <InputError message={form.errors.name} />
-                    </div>
+            <Field
+                label="Beschreibung"
+                validationMessage={form.errors.description}
+            >
+                <Textarea
+                    id="role-description"
+                    value={form.data.description}
+                    onChange={(_, data) =>
+                        form.setData('description', data.value)
+                    }
+                    rows={2}
+                    resize="vertical"
+                />
+            </Field>
 
-                    <div className="grid gap-2">
-                        <Label htmlFor="role-description">Beschreibung</Label>
-                        <textarea
-                            id="role-description"
-                            value={form.data.description}
-                            onChange={(event) =>
-                                form.setData('description', event.target.value)
-                            }
-                            rows={2}
-                            className="min-h-16 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                        />
-                        <InputError message={form.errors.description} />
-                    </div>
-
-                    <div className="overflow-x-auto rounded-lg border">
-                        <table className="w-full text-sm">
-                            <thead className="bg-muted/50 text-muted-foreground">
-                                <tr>
-                                    <th className="px-3 py-2 text-left font-medium">
-                                        Bereich
-                                    </th>
-                                    {Object.entries(abilities).map(
-                                        ([key, label]) => (
-                                            <th
-                                                key={key}
-                                                className="px-3 py-2 text-center font-medium"
-                                            >
-                                                {label}
-                                            </th>
-                                        ),
-                                    )}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {Object.entries(areas).map(
-                                    ([area, areaLabel]) => (
-                                        <tr key={area} className="border-t">
-                                            <td className="px-3 py-2 font-medium">
-                                                {areaLabel}
-                                            </td>
-                                            {Object.entries(abilities).map(
-                                                ([ability, abilityLabel]) => (
-                                                    <td
-                                                        key={ability}
-                                                        className="px-3 py-2 text-center"
-                                                    >
-                                                        <Checkbox
-                                                            checked={has(
-                                                                area,
-                                                                ability,
-                                                            )}
-                                                            disabled={
-                                                                fullAccess ||
-                                                                !mayGrant(
-                                                                    area,
-                                                                    ability,
-                                                                )
-                                                            }
-                                                            onCheckedChange={(
-                                                                checked,
-                                                            ) =>
-                                                                toggle(
-                                                                    area,
-                                                                    ability,
-                                                                    checked ===
-                                                                        true,
-                                                                )
-                                                            }
-                                                            aria-label={`${areaLabel}: ${abilityLabel}`}
-                                                            data-test={`perm-${area}-${ability}`}
-                                                        />
-                                                    </td>
-                                                ),
-                                            )}
-                                        </tr>
+            <div className={table.wrap}>
+                <Table
+                    size="small"
+                    className={styles.matrix}
+                    aria-label="Rechte"
+                >
+                    <TableHeader>
+                        <TableRow>
+                            <TableHeaderCell>Bereich</TableHeaderCell>
+                            {Object.entries(abilities).map(([key, label]) => (
+                                <TableHeaderCell key={key}>
+                                    {label}
+                                </TableHeaderCell>
+                            ))}
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {Object.entries(areas).map(([area, areaLabel]) => (
+                            <TableRow key={area}>
+                                <TableCell>{areaLabel}</TableCell>
+                                {Object.entries(abilities).map(
+                                    ([ability, abilityLabel]) => (
+                                        <TableCell key={ability}>
+                                            <Checkbox
+                                                checked={has(area, ability)}
+                                                disabled={
+                                                    fullAccess ||
+                                                    !mayGrant(area, ability)
+                                                }
+                                                onChange={(_, data) =>
+                                                    toggle(
+                                                        area,
+                                                        ability,
+                                                        data.checked === true,
+                                                    )
+                                                }
+                                                aria-label={`${areaLabel}: ${abilityLabel}`}
+                                                data-test={`perm-${area}-${ability}`}
+                                            />
+                                        </TableCell>
                                     ),
                                 )}
-                            </tbody>
-                        </table>
-                    </div>
-                    <InputError message={form.errors.permissions} />
-
-                    <DialogFooter className="gap-2">
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={onClose}
-                        >
-                            Abbrechen
-                        </Button>
-                        <Button
-                            type="submit"
-                            disabled={form.processing}
-                            data-test="save-role-button"
-                        >
-                            {role ? 'Speichern' : 'Anlegen'}
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </div>
+            <InputError message={form.errors.permissions} />
+        </FormDialog>
     );
 }
 
@@ -391,32 +414,16 @@ function DeleteRoleDialog({
     };
 
     return (
-        <Dialog
+        <ConfirmDialog
             open={role !== null}
-            onOpenChange={(open) => !open && onClose()}
+            title="Rolle löschen?"
+            processing={processing}
+            onConfirm={confirm}
+            onClose={onClose}
         >
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Rolle löschen?</DialogTitle>
-                    <DialogDescription>
-                        Die Rolle „{role?.name}“ wird gelöscht. Das geht nur,
-                        solange ihr keine Benutzer mehr zugewiesen sind.
-                    </DialogDescription>
-                </DialogHeader>
-                <DialogFooter className="gap-2">
-                    <Button variant="secondary" onClick={onClose}>
-                        Abbrechen
-                    </Button>
-                    <Button
-                        variant="destructive"
-                        onClick={confirm}
-                        disabled={processing}
-                    >
-                        Löschen
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+            Die Rolle „{role?.name}“ wird gelöscht. Das geht nur, solange ihr
+            keine Benutzer mehr zugewiesen sind.
+        </ConfirmDialog>
     );
 }
 
