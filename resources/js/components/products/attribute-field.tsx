@@ -1,15 +1,15 @@
-import { useId } from 'react';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+    Caption1,
+    Dropdown,
+    Input,
+    Option,
+    Switch,
+    Textarea,
+    ToggleButton,
+    makeStyles,
+    tokens,
+} from '@fluentui/react-components';
+import { useId } from 'react';
 import TableAttributeField from './table-attribute-field';
 
 /**
@@ -48,8 +48,8 @@ export type FieldAttribute = {
 };
 
 /**
- * Platzhalter für „kein Wert" in einer Auswahlliste: Radix erlaubt an einem
- * Eintrag keinen leeren Wert, also braucht der leere Eintrag einen Namen.
+ * Platzhalter für „kein Wert" in einer Auswahlliste: der leere Eintrag
+ * braucht einen eigenen Optionswert.
  */
 export const EMPTY_SELECT_VALUE = '__empty__';
 
@@ -152,12 +152,28 @@ function asNumber(raw: string): number | null {
     return Number.isNaN(parsed) ? null : parsed;
 }
 
+const useStyles = makeStyles({
+    full: { width: '100%' },
+    chips: {
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: tokens.spacingHorizontalXS,
+    },
+    muted: { color: tokens.colorNeutralForeground3 },
+});
+
 type AttributeFieldProps = {
     attribute: FieldAttribute;
     value: AttributeValue;
     onChange: (value: AttributeValue) => void;
+    /** Für die Beschriftung (`<Label htmlFor>`) der Feldzeile. */
+    id?: string;
     disabled?: boolean;
     invalid?: boolean;
+    /** Kompakt (Tabellenzellen). */
+    size?: 'small' | 'medium';
+    /** Zugänglicher Name, wenn keine sichtbare Beschriftung da ist. */
+    ariaLabel?: string;
     /** Fehler einzelner Tabellenzellen, Schlüssel „zeilenindex.spaltenschlüssel". */
     cellErrors?: Record<string, string>;
 };
@@ -171,11 +187,24 @@ export default function AttributeField({
     attribute,
     value,
     onChange,
+    id,
     disabled = false,
     invalid = false,
+    size = 'medium',
+    ariaLabel,
     cellErrors = {},
 }: AttributeFieldProps) {
-    const inputId = useId();
+    const styles = useStyles();
+    const generatedId = useId();
+    const inputId = id ?? generatedId;
+    const common = {
+        id: inputId,
+        disabled,
+        size,
+        'aria-label': ariaLabel,
+        'aria-invalid': invalid || undefined,
+        className: styles.full,
+    } as const;
 
     switch (attribute.type) {
         case 'table':
@@ -191,14 +220,12 @@ export default function AttributeField({
 
         case 'textarea':
             return (
-                <textarea
-                    id={inputId}
+                <Textarea
+                    {...common}
                     rows={3}
-                    disabled={disabled}
+                    resize="vertical"
                     value={asText(value)}
-                    onChange={(event) => onChange(event.target.value)}
-                    aria-invalid={invalid || undefined}
-                    className="min-h-16 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive"
+                    onChange={(_, data) => onChange(data.value)}
                 />
             );
 
@@ -206,78 +233,58 @@ export default function AttributeField({
         case 'decimal':
             return (
                 <Input
-                    id={inputId}
+                    {...common}
                     type="number"
                     step={attribute.type === 'integer' ? '1' : 'any'}
-                    disabled={disabled}
                     value={asNumberText(value)}
-                    onChange={(event) => onChange(asNumber(event.target.value))}
-                    aria-invalid={invalid || undefined}
+                    onChange={(_, data) => onChange(asNumber(data.value))}
                 />
             );
 
         case 'boolean':
             return (
-                <div className="flex h-9 items-center gap-2">
-                    <Checkbox
-                        id={inputId}
-                        checked={value === true}
-                        disabled={disabled}
-                        aria-invalid={invalid || undefined}
-                        onCheckedChange={(checked) =>
-                            onChange(checked === true)
-                        }
-                    />
-                    <Label htmlFor={inputId}>Ja</Label>
-                </div>
+                <Switch
+                    id={inputId}
+                    checked={value === true}
+                    disabled={disabled}
+                    label={value === true ? 'Ja' : 'Nein'}
+                    aria-label={ariaLabel}
+                    onChange={(_, data) => onChange(data.checked)}
+                />
             );
 
         case 'date':
             return (
                 <Input
-                    id={inputId}
+                    {...common}
                     type="date"
-                    disabled={disabled}
                     value={asDate(value)}
-                    onChange={(event) =>
-                        onChange(
-                            event.target.value === ''
-                                ? null
-                                : event.target.value,
-                        )
+                    onChange={(_, data) =>
+                        onChange(data.value === '' ? null : data.value)
                     }
-                    aria-invalid={invalid || undefined}
                 />
             );
 
         case 'datetime':
             return (
                 <Input
-                    id={inputId}
+                    {...common}
                     type="datetime-local"
-                    disabled={disabled}
                     value={asDateTimeLocal(value)}
-                    onChange={(event) =>
-                        onChange(
-                            event.target.value === ''
-                                ? null
-                                : event.target.value,
-                        )
+                    onChange={(_, data) =>
+                        onChange(data.value === '' ? null : data.value)
                     }
-                    aria-invalid={invalid || undefined}
                 />
             );
 
         case 'url':
             return (
                 <Input
-                    id={inputId}
+                    {...common}
                     type="url"
                     placeholder="https://…"
-                    disabled={disabled}
                     value={asText(value)}
-                    onChange={(event) => onChange(event.target.value)}
-                    aria-invalid={invalid || undefined}
+                    onChange={(_, data) => onChange(data.value)}
                 />
             );
 
@@ -287,36 +294,36 @@ export default function AttributeField({
                 typeof value === 'string' && value !== '' ? value : null;
 
             return (
-                <Select
-                    value={current ?? EMPTY_SELECT_VALUE}
-                    disabled={disabled}
-                    onValueChange={(next) =>
-                        onChange(next === EMPTY_SELECT_VALUE ? null : next)
+                <Dropdown
+                    {...common}
+                    value={current ?? ''}
+                    placeholder="—"
+                    selectedOptions={[current ?? EMPTY_SELECT_VALUE]}
+                    onOptionSelect={(_, data) =>
+                        onChange(
+                            data.optionValue === EMPTY_SELECT_VALUE ||
+                                data.optionValue === undefined
+                                ? null
+                                : data.optionValue,
+                        )
                     }
                 >
-                    <SelectTrigger
-                        id={inputId}
-                        className="w-full"
-                        aria-invalid={invalid || undefined}
-                    >
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value={EMPTY_SELECT_VALUE}>—</SelectItem>
-                        {/* Ein Wert, der nicht mehr in den Optionen steht, darf
-                            nicht stillschweigend verschwinden. */}
-                        {current !== null && !options.includes(current) && (
-                            <SelectItem value={current}>
-                                {current} (unbekannt)
-                            </SelectItem>
-                        )}
-                        {options.map((option) => (
-                            <SelectItem key={option} value={option}>
-                                {option}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+                    <Option value={EMPTY_SELECT_VALUE} text="—">
+                        —
+                    </Option>
+                    {/* Ein Wert, der nicht mehr in den Optionen steht, darf
+                        nicht stillschweigend verschwinden. */}
+                    {current !== null && !options.includes(current) && (
+                        <Option
+                            value={current}
+                        >{`${current} (unbekannt)`}</Option>
+                    )}
+                    {options.map((option) => (
+                        <Option key={option} value={option}>
+                            {option}
+                        </Option>
+                    ))}
+                </Dropdown>
             );
         }
 
@@ -330,26 +337,30 @@ export default function AttributeField({
 
             if (options.length === 0) {
                 return (
-                    <p className="text-xs text-muted-foreground">
+                    <Caption1 className={styles.muted}>
                         Keine Optionen definiert.
-                    </p>
+                    </Caption1>
                 );
             }
 
             return (
-                <div className="flex flex-wrap gap-1.5">
+                <div
+                    className={styles.chips}
+                    role="group"
+                    aria-label={ariaLabel}
+                    id={inputId}
+                >
                     {options.map((option) => {
                         const active = selected.includes(option);
 
                         return (
-                            <Button
+                            <ToggleButton
                                 key={option}
-                                type="button"
-                                size="sm"
-                                variant={active ? 'default' : 'outline'}
+                                size="small"
+                                shape="circular"
+                                appearance={active ? 'primary' : 'outline'}
+                                checked={active}
                                 disabled={disabled}
-                                aria-pressed={active}
-                                className="rounded-full"
                                 onClick={() =>
                                     onChange(
                                         active
@@ -361,7 +372,7 @@ export default function AttributeField({
                                 }
                             >
                                 {option}
-                            </Button>
+                            </ToggleButton>
                         );
                     })}
                 </div>
@@ -371,12 +382,10 @@ export default function AttributeField({
         default:
             return (
                 <Input
-                    id={inputId}
+                    {...common}
                     type="text"
-                    disabled={disabled}
                     value={asText(value)}
-                    onChange={(event) => onChange(event.target.value)}
-                    aria-invalid={invalid || undefined}
+                    onChange={(_, data) => onChange(data.value)}
                 />
             );
     }

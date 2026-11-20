@@ -1,28 +1,37 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import type { FormEvent } from 'react';
-import { toast } from '@/lib/toast';
-import ProductTypeController from '@/actions/App/Http/Controllers/Admin/ProductTypeController';
-import Heading from '@/components/heading';
-import InputError from '@/components/input-error';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Head, router, useForm } from '@inertiajs/react';
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+    Badge,
+    Body1,
+    Button,
+    Caption1,
+    Card,
+    CardHeader,
+    Checkbox,
+    Field,
+    Input,
+    Subtitle2,
+    Textarea,
+    Tooltip,
+    makeStyles,
+    tokens,
+} from '@fluentui/react-components';
+import {
+    Add20Regular,
+    Delete20Regular,
+    Edit20Regular,
+} from '@fluentui/react-icons';
+import { useEffect, useState } from 'react';
+import ProductTypeController from '@/actions/App/Http/Controllers/Admin/ProductTypeController';
+import { ConfirmDialog } from '@/components/fluent/confirm-dialog';
+import { EmptyState } from '@/components/fluent/empty-state';
+import { FormDialog } from '@/components/fluent/form-dialog';
+import { Page, PageHeader } from '@/components/fluent/page';
+import TextLink from '@/components/text-link';
 import { usePermissions } from '@/hooks/use-permissions';
+import { slugify } from '@/lib/slug';
+import { toast } from '@/lib/toast';
 import { index as attributesIndex } from '@/routes/admin/product-attributes';
 import { index } from '@/routes/admin/product-types';
-import { slugify } from '@/lib/slug';
 
 type ManagedType = {
     id: number;
@@ -58,11 +67,59 @@ type Props = {
     attributes: Attribute[];
 };
 
+const useStyles = makeStyles({
+    grid: {
+        display: 'grid',
+        gap: tokens.spacingHorizontalL,
+        gridTemplateColumns: 'repeat(auto-fill, minmax(420px, 1fr))',
+        '@media (max-width: 640px)': {
+            gridTemplateColumns: 'minmax(0, 1fr)',
+        },
+    },
+    title: {
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: tokens.spacingHorizontalS,
+    },
+    muted: { color: tokens.colorNeutralForeground3 },
+    cardActions: { display: 'flex', flexWrap: 'nowrap' },
+    assignments: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: tokens.spacingVerticalM,
+        padding: tokens.spacingHorizontalM,
+        borderRadius: tokens.borderRadiusMedium,
+        border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+        backgroundColor: tokens.colorNeutralBackground2,
+    },
+    group: { display: 'flex', flexDirection: 'column' },
+    nested: {
+        display: 'flex',
+        flexDirection: 'column',
+        paddingLeft: tokens.spacingHorizontalXXL,
+    },
+    hint: {
+        color: tokens.colorNeutralForeground3,
+        paddingLeft: tokens.spacingHorizontalS,
+    },
+    general: {
+        paddingLeft: tokens.spacingHorizontalS,
+        paddingTop: tokens.spacingVerticalXS,
+    },
+    save: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: tokens.spacingHorizontalM,
+    },
+});
+
 export default function ProductTypesIndex({
     types,
     groups,
     attributes,
 }: Props) {
+    const styles = useStyles();
     const { can } = usePermissions();
     const [editing, setEditing] = useState<ManagedType | 'new' | null>(null);
     const [deleting, setDeleting] = useState<ManagedType | null>(null);
@@ -71,36 +128,35 @@ export default function ProductTypesIndex({
         <>
             <Head title="Produkt-Basistypen" />
 
-            <div className="flex flex-col gap-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading
-                        title="Produkt-Basistypen"
-                        description="Je Typ festlegen, welche Gruppen und Attribute seine Produkte haben"
-                    />
-
-                    {can('product_definitions.create') && (
-                        <Button onClick={() => setEditing('new')}>
-                            <Plus />
-                            Basistyp anlegen
-                        </Button>
-                    )}
-                </div>
+            <Page>
+                <PageHeader
+                    title="Produkt-Basistypen"
+                    description="Je Typ festlegen, welche Gruppen und Attribute seine Produkte haben"
+                    actions={
+                        can('product_definitions.create') && (
+                            <Button
+                                appearance="primary"
+                                icon={<Add20Regular />}
+                                onClick={() => setEditing('new')}
+                            >
+                                Basistyp anlegen
+                            </Button>
+                        )
+                    }
+                />
 
                 {types.length === 0 && (
-                    <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                    <EmptyState>
                         Noch keine Basistypen. Attribute lassen sich auf der
                         Seite{' '}
-                        <Link
-                            href={attributesIndex()}
-                            className="underline underline-offset-4"
-                        >
+                        <TextLink href={attributesIndex()}>
                             Produkt-Attribute
-                        </Link>{' '}
+                        </TextLink>{' '}
                         pflegen.
-                    </p>
+                    </EmptyState>
                 )}
 
-                <div className="grid gap-4 xl:grid-cols-2">
+                <div className={styles.grid}>
                     {types.map((type) => (
                         <TypeCard
                             key={type.id}
@@ -112,7 +168,7 @@ export default function ProductTypesIndex({
                         />
                     ))}
                 </div>
-            </div>
+            </Page>
 
             {editing !== null && (
                 <TypeDialog
@@ -142,6 +198,7 @@ function TypeCard({
     onEdit: () => void;
     onDelete: () => void;
 }) {
+    const styles = useStyles();
     const { can } = usePermissions();
     const editable = can('product_definitions.update');
 
@@ -197,62 +254,57 @@ function TypeCard({
     };
 
     return (
-        <div
-            className="flex flex-col gap-4 rounded-xl border border-sidebar-border/70 p-4 dark:border-sidebar-border"
-            data-test={`type-card-${type.key}`}
-        >
-            <div className="flex items-start justify-between gap-2">
-                <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2 font-medium">
-                        {type.label}
-                        <Badge variant="outline">{type.key}</Badge>
-                    </div>
-                    {type.description && (
-                        <p className="text-sm text-muted-foreground">
-                            {type.description}
-                        </p>
-                    )}
-                </div>
+        <Card data-test={`type-card-${type.key}`}>
+            <CardHeader
+                header={
+                    <span className={styles.title}>
+                        <Subtitle2>{type.label}</Subtitle2>
+                        <Badge appearance="outline" color="informative">
+                            {type.key}
+                        </Badge>
+                    </span>
+                }
+                description={
+                    <Caption1 className={styles.muted}>
+                        {type.description ? `${type.description} · ` : ''}
+                        {type.products_count === 1
+                            ? '1 Produkt'
+                            : `${type.products_count} Produkte`}
+                    </Caption1>
+                }
+                action={
+                    <span className={styles.cardActions}>
+                        {can('product_definitions.update') && (
+                            <Tooltip content="Bearbeiten" relationship="label">
+                                <Button
+                                    appearance="subtle"
+                                    icon={<Edit20Regular />}
+                                    onClick={onEdit}
+                                    aria-label={`${type.label} bearbeiten`}
+                                />
+                            </Tooltip>
+                        )}
+                        {can('product_definitions.delete') && (
+                            <Tooltip content="Löschen" relationship="label">
+                                <Button
+                                    appearance="subtle"
+                                    icon={<Delete20Regular />}
+                                    onClick={onDelete}
+                                    aria-label={`${type.label} löschen`}
+                                />
+                            </Tooltip>
+                        )}
+                    </span>
+                }
+            />
 
-                <div className="flex shrink-0 gap-1">
-                    {can('product_definitions.update') && (
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={onEdit}
-                            aria-label={`${type.label} bearbeiten`}
-                        >
-                            <Pencil />
-                        </Button>
-                    )}
-                    {can('product_definitions.delete') && (
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={onDelete}
-                            aria-label={`${type.label} löschen`}
-                        >
-                            <Trash2 />
-                        </Button>
-                    )}
-                </div>
-            </div>
-
-            <p className="text-xs text-muted-foreground">
-                {type.products_count === 1
-                    ? '1 Produkt'
-                    : `${type.products_count} Produkte`}
-            </p>
-
-            <div className="space-y-3 rounded-lg border p-3">
-                <p className="text-xs font-medium text-muted-foreground">
-                    Zuordnung
-                </p>
+            <div className={styles.assignments}>
+                <Caption1 className={styles.muted}>Zuordnung</Caption1>
 
                 {groups.length === 0 && loose.length === 0 && (
-                    <p className="text-sm text-muted-foreground">
+                    <Body1 className={styles.muted}>
                         Es gibt noch keine Gruppen oder Attribute.
-                    </p>
+                    </Body1>
                 )}
 
                 {groups.map((group) => {
@@ -265,61 +317,45 @@ function TypeCard({
                     ).length;
 
                     return (
-                        <div key={group.id} className="space-y-2">
-                            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
-                                <Checkbox
-                                    checked={selected}
-                                    disabled={!editable}
-                                    onCheckedChange={() =>
-                                        toggleGroup(group.id)
-                                    }
-                                    aria-label={`Gruppe ${group.label}`}
-                                    data-test={`group-${type.key}-${group.key}`}
-                                />
-                                {group.label}
-                            </label>
+                        <div key={group.id} className={styles.group}>
+                            <Checkbox
+                                checked={selected}
+                                disabled={!editable}
+                                onChange={() => toggleGroup(group.id)}
+                                label={<strong>{group.label}</strong>}
+                                aria-label={`Gruppe ${group.label}`}
+                                data-test={`group-${type.key}-${group.key}`}
+                            />
 
-                            <div className="ml-6 space-y-1.5">
+                            <div className={styles.nested}>
                                 {groupAttributes.length === 0 && (
-                                    <p className="text-xs text-muted-foreground">
+                                    <Caption1 className={styles.hint}>
                                         Keine Attribute in dieser Gruppe.
-                                    </p>
+                                    </Caption1>
                                 )}
 
                                 {groupAttributes.map((attribute) => (
-                                    <label
+                                    <Checkbox
                                         key={attribute.id}
-                                        className="flex cursor-pointer items-center gap-2 text-sm"
-                                    >
-                                        <Checkbox
-                                            checked={attributeIds.includes(
-                                                attribute.id,
-                                            )}
-                                            disabled={!editable || !selected}
-                                            onCheckedChange={() =>
-                                                toggleAttribute(attribute.id)
-                                            }
-                                            aria-label={`Attribut ${attribute.label}`}
-                                            data-test={`attribute-${type.key}-${attribute.key}`}
-                                        />
-                                        <span
-                                            className={
-                                                selected
-                                                    ? undefined
-                                                    : 'text-muted-foreground'
-                                            }
-                                        >
-                                            {attribute.label}
-                                        </span>
-                                    </label>
+                                        checked={attributeIds.includes(
+                                            attribute.id,
+                                        )}
+                                        disabled={!editable || !selected}
+                                        onChange={() =>
+                                            toggleAttribute(attribute.id)
+                                        }
+                                        label={attribute.label}
+                                        aria-label={`Attribut ${attribute.label}`}
+                                        data-test={`attribute-${type.key}-${attribute.key}`}
+                                    />
                                 ))}
 
                                 {!selected && dropped > 0 && (
-                                    <p className="text-xs text-muted-foreground">
+                                    <Caption1 className={styles.hint}>
                                         {dropped === 1
                                             ? '1 Attribut fällt beim Speichern heraus.'
                                             : `${dropped} Attribute fallen beim Speichern heraus.`}
-                                    </p>
+                                    </Caption1>
                                 )}
                             </div>
                         </div>
@@ -327,36 +363,35 @@ function TypeCard({
                 })}
 
                 {loose.length > 0 && (
-                    <div className="space-y-2">
-                        <p className="text-sm font-medium">Allgemein</p>
-                        <div className="ml-6 space-y-1.5">
+                    <div className={styles.group}>
+                        <Body1 className={styles.general}>
+                            <strong>Allgemein</strong>
+                        </Body1>
+                        <div className={styles.nested}>
                             {loose.map((attribute) => (
-                                <label
+                                <Checkbox
                                     key={attribute.id}
-                                    className="flex cursor-pointer items-center gap-2 text-sm"
-                                >
-                                    <Checkbox
-                                        checked={attributeIds.includes(
-                                            attribute.id,
-                                        )}
-                                        disabled={!editable}
-                                        onCheckedChange={() =>
-                                            toggleAttribute(attribute.id)
-                                        }
-                                        aria-label={`Attribut ${attribute.label}`}
-                                        data-test={`attribute-${type.key}-${attribute.key}`}
-                                    />
-                                    {attribute.label}
-                                </label>
+                                    checked={attributeIds.includes(
+                                        attribute.id,
+                                    )}
+                                    disabled={!editable}
+                                    onChange={() =>
+                                        toggleAttribute(attribute.id)
+                                    }
+                                    label={attribute.label}
+                                    aria-label={`Attribut ${attribute.label}`}
+                                    data-test={`attribute-${type.key}-${attribute.key}`}
+                                />
                             ))}
                         </div>
                     </div>
                 )}
 
                 {editable && (
-                    <div className="flex items-center gap-3">
+                    <div className={styles.save}>
                         <Button
-                            size="sm"
+                            appearance="primary"
+                            size="small"
                             onClick={save}
                             disabled={!dirty}
                             data-test={`save-assignments-${type.key}`}
@@ -364,14 +399,14 @@ function TypeCard({
                             Zuordnungen speichern
                         </Button>
                         {dirty && (
-                            <span className="text-xs text-muted-foreground">
+                            <Caption1 className={styles.muted}>
                                 Noch nicht gespeichert
-                            </span>
+                            </Caption1>
                         )}
                     </div>
                 )}
             </div>
-        </div>
+        </Card>
     );
 }
 
@@ -398,9 +433,7 @@ function TypeDialog({
         }));
     };
 
-    const submit = (event: FormEvent) => {
-        event.preventDefault();
-
+    const submit = () => {
         const options = { preserveScroll: true, onSuccess: () => onClose() };
 
         if (type) {
@@ -411,75 +444,59 @@ function TypeDialog({
     };
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent>
-                <form onSubmit={submit} className="space-y-6">
-                    <DialogHeader>
-                        <DialogTitle>
-                            {type ? 'Basistyp bearbeiten' : 'Basistyp anlegen'}
-                        </DialogTitle>
-                        <DialogDescription>
-                            Der Basistyp bestimmt, welche Gruppen und Attribute
-                            ein Produkt hat.
-                        </DialogDescription>
-                    </DialogHeader>
+        <FormDialog
+            title={type ? 'Basistyp bearbeiten' : 'Basistyp anlegen'}
+            description="Der Basistyp bestimmt, welche Gruppen und Attribute ein Produkt hat."
+            submitLabel={type ? 'Speichern' : 'Anlegen'}
+            processing={form.processing}
+            onSubmit={submit}
+            onClose={onClose}
+        >
+            <Field
+                label="Bezeichnung"
+                required
+                validationMessage={form.errors.label}
+            >
+                <Input
+                    id="type-label"
+                    value={form.data.label}
+                    onChange={(_, data) => setLabel(data.value)}
+                    autoComplete="off"
+                />
+            </Field>
 
-                    <div className="grid gap-2">
-                        <Label htmlFor="type-label">Bezeichnung</Label>
-                        <Input
-                            id="type-label"
-                            value={form.data.label}
-                            onChange={(event) => setLabel(event.target.value)}
-                            required
-                            autoComplete="off"
-                        />
-                        <InputError message={form.errors.label} />
-                    </div>
+            <Field
+                label="Schlüssel (technisch)"
+                required
+                hint="Kleinbuchstaben, Ziffern und _"
+                validationMessage={form.errors.key}
+            >
+                <Input
+                    id="type-key"
+                    value={form.data.key}
+                    onChange={(_, data) => {
+                        setKeyTouched(true);
+                        form.setData('key', data.value);
+                    }}
+                    autoComplete="off"
+                />
+            </Field>
 
-                    <div className="grid gap-2">
-                        <Label htmlFor="type-key">Schlüssel (technisch)</Label>
-                        <Input
-                            id="type-key"
-                            value={form.data.key}
-                            onChange={(event) => {
-                                setKeyTouched(true);
-                                form.setData('key', event.target.value);
-                            }}
-                            required
-                            autoComplete="off"
-                        />
-                        <InputError message={form.errors.key} />
-                    </div>
-
-                    <div className="grid gap-2">
-                        <Label htmlFor="type-description">Beschreibung</Label>
-                        <textarea
-                            id="type-description"
-                            value={form.data.description}
-                            onChange={(event) =>
-                                form.setData('description', event.target.value)
-                            }
-                            rows={2}
-                            className="min-h-16 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                        />
-                        <InputError message={form.errors.description} />
-                    </div>
-
-                    <DialogFooter className="gap-2">
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={onClose}
-                        >
-                            Abbrechen
-                        </Button>
-                        <Button type="submit" disabled={form.processing}>
-                            {type ? 'Speichern' : 'Anlegen'}
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
+            <Field
+                label="Beschreibung"
+                validationMessage={form.errors.description}
+            >
+                <Textarea
+                    id="type-description"
+                    value={form.data.description}
+                    onChange={(_, data) =>
+                        form.setData('description', data.value)
+                    }
+                    rows={2}
+                    resize="vertical"
+                />
+            </Field>
+        </FormDialog>
     );
 }
 
@@ -512,32 +529,16 @@ function DeleteTypeDialog({
     };
 
     return (
-        <Dialog
+        <ConfirmDialog
             open={type !== null}
-            onOpenChange={(open) => !open && onClose()}
+            title="Basistyp löschen?"
+            processing={processing}
+            onConfirm={confirm}
+            onClose={onClose}
         >
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Basistyp löschen?</DialogTitle>
-                    <DialogDescription>
-                        Der Basistyp „{type?.label}“ wird gelöscht. Das geht
-                        nur, solange ihn kein Produkt verwendet.
-                    </DialogDescription>
-                </DialogHeader>
-                <DialogFooter className="gap-2">
-                    <Button variant="secondary" onClick={onClose}>
-                        Abbrechen
-                    </Button>
-                    <Button
-                        variant="destructive"
-                        onClick={confirm}
-                        disabled={processing}
-                    >
-                        Löschen
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+            Der Basistyp „{type?.label}“ wird gelöscht. Das geht nur, solange
+            ihn kein Produkt verwendet.
+        </ConfirmDialog>
     );
 }
 

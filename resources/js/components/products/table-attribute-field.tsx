@@ -1,5 +1,17 @@
-import { Plus, Trash2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import {
+    Button,
+    Caption1,
+    Table,
+    TableBody,
+    TableCell,
+    TableHeader,
+    TableHeaderCell,
+    TableRow as FluentTableRow,
+    makeStyles,
+    tokens,
+} from '@fluentui/react-components';
+import { Add20Regular, Delete20Regular } from '@fluentui/react-icons';
+import InputError from '@/components/input-error';
 import AttributeField, {
     tableColumns,
     tableRows,
@@ -30,6 +42,36 @@ export function updateTableCell(
     );
 }
 
+const useStyles = makeStyles({
+    wrap: {
+        overflowX: 'auto',
+        border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+        borderRadius: tokens.borderRadiusMedium,
+    },
+    cell: {
+        verticalAlign: 'top',
+        paddingTop: tokens.spacingVerticalXS,
+        paddingBottom: tokens.spacingVerticalXS,
+        minWidth: '140px',
+    },
+    actions: { width: '44px' },
+    unit: {
+        marginLeft: tokens.spacingHorizontalXS,
+        color: tokens.colorNeutralForeground3,
+        fontWeight: tokens.fontWeightRegular,
+    },
+    empty: {
+        textAlign: 'center',
+        color: tokens.colorNeutralForeground3,
+    },
+    add: {
+        width: '100%',
+        borderRadius: 0,
+        borderTop: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+    },
+    muted: { color: tokens.colorNeutralForeground3 },
+});
+
 type TableAttributeFieldProps = {
     attribute: FieldAttribute;
     value: AttributeValue;
@@ -52,60 +94,63 @@ export default function TableAttributeField({
     disabled = false,
     cellErrors = {},
 }: TableAttributeFieldProps) {
+    const styles = useStyles();
     const columns = tableColumns(attribute);
     const rows = tableRows(value);
 
     if (columns.length === 0) {
         return (
-            <p className="text-xs text-muted-foreground">
+            <Caption1 className={styles.muted}>
                 Für dieses Attribut sind noch keine Spalten definiert.
-            </p>
+            </Caption1>
         );
     }
 
     return (
-        <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full text-sm">
-                <thead className="bg-muted/50 text-muted-foreground">
-                    <tr>
+        <div className={styles.wrap}>
+            <Table size="small">
+                <TableHeader>
+                    <FluentTableRow>
                         {columns.map((column) => (
-                            <th
-                                key={column.key}
-                                className="px-3 py-2 text-left text-xs font-medium"
-                            >
+                            <TableHeaderCell key={column.key}>
                                 {column.label}
                                 {column.unit && (
-                                    <span className="ml-1 font-normal">
+                                    <span className={styles.unit}>
                                         ({column.unit})
                                     </span>
                                 )}
-                            </th>
+                            </TableHeaderCell>
                         ))}
-                        {!disabled && <th className="w-10" />}
-                    </tr>
-                </thead>
-                <tbody>
+                        {!disabled && (
+                            <TableHeaderCell
+                                className={styles.actions}
+                                aria-label="Aktionen"
+                            />
+                        )}
+                    </FluentTableRow>
+                </TableHeader>
+                <TableBody>
                     {rows.length === 0 && (
-                        <tr>
-                            <td
+                        <FluentTableRow>
+                            <TableCell
                                 colSpan={columns.length + (disabled ? 0 : 1)}
-                                className="px-3 py-4 text-center text-xs text-muted-foreground"
+                                className={styles.empty}
                             >
                                 Noch keine Zeilen.
-                            </td>
-                        </tr>
+                            </TableCell>
+                        </FluentTableRow>
                     )}
 
                     {rows.map((row, rowIndex) => (
-                        <tr key={rowIndex} className="border-t">
+                        <FluentTableRow key={rowIndex}>
                             {columns.map((column) => {
                                 const error =
                                     cellErrors[`${rowIndex}.${column.key}`];
 
                                 return (
-                                    <td
+                                    <TableCell
                                         key={column.key}
-                                        className="px-3 py-2 align-top"
+                                        className={styles.cell}
                                     >
                                         <AttributeField
                                             attribute={{
@@ -123,48 +168,45 @@ export default function TableAttributeField({
                                                     ),
                                                 )
                                             }
+                                            size="small"
+                                            ariaLabel={`${column.label}, Zeile ${rowIndex + 1}`}
                                             disabled={disabled}
                                             invalid={error !== undefined}
                                         />
-                                        {error && (
-                                            <p className="mt-1 text-xs text-destructive">
-                                                {error}
-                                            </p>
-                                        )}
-                                    </td>
+                                        <InputError message={error} />
+                                    </TableCell>
                                 );
                             })}
 
                             {!disabled && (
-                                <td className="px-2 py-2 text-right align-top">
+                                <TableCell className={styles.cell}>
                                     <Button
                                         type="button"
-                                        variant="ghost"
-                                        size="icon"
+                                        appearance="subtle"
+                                        size="small"
+                                        icon={<Delete20Regular />}
                                         aria-label={`Zeile ${rowIndex + 1} löschen`}
                                         onClick={() =>
                                             onChange(
                                                 removeTableRow(rows, rowIndex),
                                             )
                                         }
-                                    >
-                                        <Trash2 />
-                                    </Button>
-                                </td>
+                                    />
+                                </TableCell>
                             )}
-                        </tr>
+                        </FluentTableRow>
                     ))}
-                </tbody>
-            </table>
+                </TableBody>
+            </Table>
 
             {!disabled && (
                 <Button
                     type="button"
-                    variant="ghost"
-                    className="w-full rounded-none border-t"
+                    appearance="subtle"
+                    className={styles.add}
+                    icon={<Add20Regular />}
                     onClick={() => onChange(addTableRow(rows))}
                 >
-                    <Plus />
                     Zeile hinzufügen
                 </Button>
             )}

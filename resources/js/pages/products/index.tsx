@@ -1,43 +1,47 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
-    ArrowRight,
-    Layers,
-    Package,
-    Pencil,
-    Plus,
-    Trash2,
-} from 'lucide-react';
+    Badge,
+    Body1,
+    Body1Strong,
+    Button,
+    Caption1,
+    Dropdown,
+    Field,
+    Input,
+    MessageBar,
+    MessageBarBody,
+    Option,
+    Table,
+    TableBody,
+    TableCell,
+    TableHeader,
+    TableHeaderCell,
+    TableRow,
+    Textarea,
+    Tooltip,
+    makeStyles,
+    tokens,
+} from '@fluentui/react-components';
+import {
+    Add20Regular,
+    ArrowRight20Regular,
+    Box20Regular,
+    Delete20Regular,
+    Edit20Regular,
+    Stack16Regular,
+} from '@fluentui/react-icons';
 import { useMemo, useState } from 'react';
-import type { FormEvent } from 'react';
-import { toast } from '@/lib/toast';
 import ProductController from '@/actions/App/Http/Controllers/ProductController';
-import Heading from '@/components/heading';
-import InputError from '@/components/input-error';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+import { ConfirmDialog } from '@/components/fluent/confirm-dialog';
+import { EmptyState } from '@/components/fluent/empty-state';
+import { FormDialog } from '@/components/fluent/form-dialog';
+import { Page, PageHeader } from '@/components/fluent/page';
+import { useTableStyles } from '@/components/fluent/table-styles';
+import TextLink from '@/components/text-link';
 import { usePermissions } from '@/hooks/use-permissions';
+import { toast } from '@/lib/toast';
 import { index as productTypesIndex } from '@/routes/admin/product-types';
 import { index } from '@/routes/products';
-
-const TEXTAREA_CLASS =
-    'min-h-16 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
 /** Wert des Typ-Filters, der alle Produkte zeigt. */
 const ALL_TYPES = 'all';
@@ -64,7 +68,50 @@ type Props = {
     productTypes: ProductTypeSummary[];
 };
 
+const useStyles = makeStyles({
+    toolbar: {
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: tokens.spacingHorizontalM,
+    },
+    filter: { minWidth: '240px' },
+    muted: { color: tokens.colorNeutralForeground3 },
+    row: { cursor: 'pointer' },
+    name: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: tokens.spacingHorizontalS,
+    },
+    nameLink: {
+        color: tokens.colorNeutralForeground1,
+        textDecorationLine: 'none',
+        ':hover': { textDecorationLine: 'underline' },
+    },
+    description: {
+        color: tokens.colorNeutralForeground3,
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+        maxWidth: '480px',
+    },
+    variants: {
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: tokens.spacingHorizontalXS,
+        color: tokens.colorNeutralForeground3,
+    },
+    actions: {
+        display: 'flex',
+        justifyContent: 'flex-end',
+        gap: tokens.spacingHorizontalXXS,
+    },
+    actionsCell: { width: '140px' },
+});
+
 export default function ProductsIndex({ products, productTypes }: Props) {
+    const styles = useStyles();
+    const table = useTableStyles();
     const { can } = usePermissions();
     const [typeFilter, setTypeFilter] = useState<string>(ALL_TYPES);
     const [editing, setEditing] = useState<ProductRow | 'new' | null>(null);
@@ -82,134 +129,133 @@ export default function ProductsIndex({ products, productTypes }: Props) {
     );
 
     const canCreate = can('products.create');
+    const filterLabel =
+        typeFilter === ALL_TYPES
+            ? 'Alle Basistypen'
+            : (productTypes.find((type) => String(type.id) === typeFilter)
+                  ?.label ?? '');
 
     return (
         <>
             <Head title="Produkte" />
 
-            <div className="flex flex-col gap-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading
-                        title="Produkte"
-                        description="Produkte mit Basistyp, Varianten und Attributwerten"
-                    />
-
-                    {canCreate && (
-                        <Button
-                            onClick={() => setEditing('new')}
-                            disabled={productTypes.length === 0}
-                            title={
-                                productTypes.length === 0
-                                    ? 'Zuerst einen Produkt-Basistyp anlegen.'
-                                    : undefined
-                            }
-                            data-test="new-product-button"
-                        >
-                            <Plus />
-                            Produkt anlegen
-                        </Button>
-                    )}
-                </div>
+            <Page>
+                <PageHeader
+                    title="Produkte"
+                    description="Produkte mit Basistyp, Varianten und Attributwerten"
+                    actions={
+                        canCreate && (
+                            <Button
+                                appearance="primary"
+                                icon={<Add20Regular />}
+                                onClick={() => setEditing('new')}
+                                disabled={productTypes.length === 0}
+                                title={
+                                    productTypes.length === 0
+                                        ? 'Zuerst einen Produkt-Basistyp anlegen.'
+                                        : undefined
+                                }
+                                data-test="new-product-button"
+                            >
+                                Produkt anlegen
+                            </Button>
+                        )
+                    }
+                />
 
                 {productTypes.length === 0 && (
-                    <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-                        Es gibt noch keinen Produkt-Basistyp. Ein Produkt lässt
-                        sich erst anlegen, wenn ein Basistyp definiert ist.
-                        {can('product_definitions.view') && (
-                            <>
-                                {' '}
-                                <Link
-                                    href={productTypesIndex()}
-                                    className="underline"
-                                >
-                                    Zu den Produkt-Basistypen
-                                </Link>
-                            </>
-                        )}
-                    </p>
+                    <MessageBar intent="info" layout="multiline">
+                        <MessageBarBody>
+                            Es gibt noch keinen Produkt-Basistyp. Ein Produkt
+                            lässt sich erst anlegen, wenn ein Basistyp definiert
+                            ist.
+                            {can('product_definitions.view') && (
+                                <>
+                                    {' '}
+                                    <TextLink href={productTypesIndex()}>
+                                        Zu den Produkt-Basistypen
+                                    </TextLink>
+                                </>
+                            )}
+                        </MessageBarBody>
+                    </MessageBar>
                 )}
 
-                <div className="flex flex-wrap items-center gap-3">
-                    <Select value={typeFilter} onValueChange={setTypeFilter}>
-                        <SelectTrigger
-                            id="product-type-filter"
-                            className="w-64"
-                            data-test="type-filter"
-                        >
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value={ALL_TYPES}>
-                                Alle Basistypen
-                            </SelectItem>
-                            {productTypes.map((type) => (
-                                <SelectItem
-                                    key={type.id}
-                                    value={String(type.id)}
-                                >
-                                    {type.label}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                <div className={styles.toolbar}>
+                    <Dropdown
+                        id="product-type-filter"
+                        className={styles.filter}
+                        aria-label="Basistyp filtern"
+                        data-test="type-filter"
+                        value={filterLabel}
+                        selectedOptions={[typeFilter]}
+                        onOptionSelect={(_, data) =>
+                            setTypeFilter(data.optionValue ?? ALL_TYPES)
+                        }
+                    >
+                        <Option value={ALL_TYPES}>Alle Basistypen</Option>
+                        {productTypes.map((type) => (
+                            <Option key={type.id} value={String(type.id)}>
+                                {type.label}
+                            </Option>
+                        ))}
+                    </Dropdown>
 
-                    <span className="text-sm text-muted-foreground">
+                    <Caption1 className={styles.muted}>
                         {visible.length === 1
                             ? '1 Produkt'
                             : `${visible.length} Produkte`}
-                    </span>
+                    </Caption1>
                 </div>
 
                 {products.length === 0 ? (
-                    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-16">
-                        <Package className="size-8 text-muted-foreground" />
-                        <p className="text-muted-foreground">
-                            Noch keine Produkte vorhanden.
-                        </p>
-                        {canCreate && productTypes.length > 0 && (
-                            <Button onClick={() => setEditing('new')}>
-                                <Plus />
-                                Erstes Produkt anlegen
-                            </Button>
-                        )}
-                    </div>
+                    <EmptyState
+                        action={
+                            canCreate &&
+                            productTypes.length > 0 && (
+                                <Button
+                                    appearance="primary"
+                                    icon={<Add20Regular />}
+                                    onClick={() => setEditing('new')}
+                                >
+                                    Erstes Produkt anlegen
+                                </Button>
+                            )
+                        }
+                    >
+                        Noch keine Produkte vorhanden.
+                    </EmptyState>
                 ) : (
-                    <div className="overflow-x-auto rounded-xl border">
-                        <table className="w-full text-sm">
-                            <thead className="bg-muted/50 text-muted-foreground">
-                                <tr>
-                                    <th className="px-4 py-3 text-left font-medium">
-                                        Name
-                                    </th>
-                                    <th className="px-4 py-3 text-left font-medium">
-                                        SKU
-                                    </th>
-                                    <th className="px-4 py-3 text-left font-medium">
-                                        Basistyp
-                                    </th>
-                                    <th className="px-4 py-3 text-left font-medium">
-                                        Varianten
-                                    </th>
-                                    <th className="px-4 py-3 text-right font-medium">
-                                        Aktionen
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody>
+                    <div className={table.wrap}>
+                        <Table aria-label="Produkte" className={table.table}>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHeaderCell>Name</TableHeaderCell>
+                                    <TableHeaderCell>SKU</TableHeaderCell>
+                                    <TableHeaderCell>Basistyp</TableHeaderCell>
+                                    <TableHeaderCell>Varianten</TableHeaderCell>
+                                    <TableHeaderCell
+                                        className={styles.actionsCell}
+                                        aria-label="Aktionen"
+                                    />
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {visible.length === 0 && (
-                                    <tr className="border-t">
-                                        <td
+                                    <TableRow>
+                                        <TableCell
                                             colSpan={5}
-                                            className="px-4 py-8 text-center text-muted-foreground"
+                                            className={table.empty}
                                         >
                                             Kein Produkt dieses Basistyps.
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 )}
 
                                 {visible.map((product) => (
-                                    <tr
+                                    <TableRow
                                         key={product.id}
+                                        className={styles.row}
                                         data-test={`product-row-${product.id}`}
                                         onClick={() =>
                                             router.visit(
@@ -218,101 +264,131 @@ export default function ProductsIndex({ products, productTypes }: Props) {
                                                 ),
                                             )
                                         }
-                                        className="cursor-pointer border-t transition-colors hover:bg-muted/40"
                                     >
-                                        <td className="px-4 py-3">
-                                            <div className="flex items-center gap-2 font-medium">
-                                                <Package className="size-4 text-muted-foreground" />
-                                                <Link
-                                                    href={ProductController.show.url(
-                                                        product.id,
-                                                    )}
-                                                    onClick={(event) =>
-                                                        event.stopPropagation()
-                                                    }
-                                                    className="hover:underline"
-                                                >
-                                                    {product.name}
-                                                </Link>
+                                        <TableCell>
+                                            <div className={table.stacked}>
+                                                <span className={styles.name}>
+                                                    <Box20Regular
+                                                        className={styles.muted}
+                                                    />
+                                                    <Link
+                                                        href={ProductController.show.url(
+                                                            product.id,
+                                                        )}
+                                                        className={
+                                                            styles.nameLink
+                                                        }
+                                                        onClick={(event) =>
+                                                            event.stopPropagation()
+                                                        }
+                                                    >
+                                                        <Body1Strong>
+                                                            {product.name}
+                                                        </Body1Strong>
+                                                    </Link>
+                                                </span>
+                                                {product.description && (
+                                                    <Caption1
+                                                        className={
+                                                            styles.description
+                                                        }
+                                                    >
+                                                        {product.description}
+                                                    </Caption1>
+                                                )}
                                             </div>
-                                            {product.description && (
-                                                <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
-                                                    {product.description}
-                                                </p>
-                                            )}
-                                        </td>
-                                        <td className="px-4 py-3 text-muted-foreground">
+                                        </TableCell>
+                                        <TableCell className={styles.muted}>
                                             {product.sku ?? '–'}
-                                        </td>
-                                        <td className="px-4 py-3">
+                                        </TableCell>
+                                        <TableCell>
                                             {product.type ? (
-                                                <Badge variant="outline">
+                                                <Badge
+                                                    appearance="outline"
+                                                    color="brand"
+                                                >
                                                     {product.type.label}
                                                 </Badge>
                                             ) : (
                                                 '–'
                                             )}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                                                <Layers className="size-3.5" />
+                                        </TableCell>
+                                        <TableCell>
+                                            <Body1 className={styles.variants}>
+                                                <Stack16Regular />
                                                 {product.variants_count}
-                                            </span>
-                                        </td>
-                                        <td className="px-4 py-3">
+                                            </Body1>
+                                        </TableCell>
+                                        <TableCell>
                                             <div
-                                                className="flex items-center justify-end gap-1"
+                                                className={styles.actions}
                                                 onClick={(event) =>
                                                     event.stopPropagation()
                                                 }
                                             >
                                                 {can('products.update') && (
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        aria-label={`${product.name} bearbeiten`}
-                                                        onClick={() =>
-                                                            setEditing(product)
-                                                        }
+                                                    <Tooltip
+                                                        content="Bearbeiten"
+                                                        relationship="label"
                                                     >
-                                                        <Pencil />
-                                                    </Button>
+                                                        <Button
+                                                            appearance="subtle"
+                                                            icon={
+                                                                <Edit20Regular />
+                                                            }
+                                                            onClick={() =>
+                                                                setEditing(
+                                                                    product,
+                                                                )
+                                                            }
+                                                        />
+                                                    </Tooltip>
                                                 )}
                                                 {can('products.delete') && (
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        aria-label={`${product.name} löschen`}
-                                                        onClick={() =>
-                                                            setDeleting(product)
-                                                        }
+                                                    <Tooltip
+                                                        content="Löschen"
+                                                        relationship="label"
                                                     >
-                                                        <Trash2 />
-                                                    </Button>
+                                                        <Button
+                                                            appearance="subtle"
+                                                            icon={
+                                                                <Delete20Regular />
+                                                            }
+                                                            onClick={() =>
+                                                                setDeleting(
+                                                                    product,
+                                                                )
+                                                            }
+                                                        />
+                                                    </Tooltip>
                                                 )}
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    aria-label={`${product.name} öffnen`}
-                                                    asChild
+                                                <Tooltip
+                                                    content="Öffnen"
+                                                    relationship="label"
                                                 >
-                                                    <Link
-                                                        href={ProductController.show.url(
-                                                            product.id,
-                                                        )}
-                                                    >
-                                                        <ArrowRight />
-                                                    </Link>
-                                                </Button>
+                                                    <Button
+                                                        appearance="subtle"
+                                                        icon={
+                                                            <ArrowRight20Regular />
+                                                        }
+                                                        onClick={() =>
+                                                            router.visit(
+                                                                ProductController.show.url(
+                                                                    product.id,
+                                                                ),
+                                                            )
+                                                        }
+                                                    />
+                                                </Tooltip>
                                             </div>
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 ))}
-                            </tbody>
-                        </table>
+                            </TableBody>
+                        </Table>
                     </div>
                 )}
-            </div>
+            </Page>
 
             {editing !== null && (
                 <ProductDialog
@@ -361,9 +437,11 @@ function ProductDialog({
         description: product?.description ?? '',
     });
 
-    const submit = (event: FormEvent) => {
-        event.preventDefault();
+    const selectedType = productTypes.find(
+        (type) => String(type.id) === form.data.product_type_id,
+    );
 
+    const submit = () => {
         // Der Server will die id als Zahl; die Auswahlliste liefert Text.
         form.transform((data) => ({
             ...data,
@@ -382,111 +460,74 @@ function ProductDialog({
     };
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent>
-                <form onSubmit={submit} className="space-y-5">
-                    <DialogHeader>
-                        <DialogTitle>
-                            {product ? 'Produkt bearbeiten' : 'Produkt anlegen'}
-                        </DialogTitle>
-                        <DialogDescription>
-                            {product
-                                ? 'Name, SKU und Beschreibung des Produkts. Die Attributwerte stehen in der Produktmaske.'
-                                : 'Basistyp und Name legen fest, welche Attribute die Produktmaske zeigt.'}
-                        </DialogDescription>
-                    </DialogHeader>
+        <FormDialog
+            title={product ? 'Produkt bearbeiten' : 'Produkt anlegen'}
+            description={
+                product
+                    ? 'Name, SKU und Beschreibung des Produkts. Die Attributwerte stehen in der Produktmaske.'
+                    : 'Basistyp und Name legen fest, welche Attribute die Produktmaske zeigt.'
+            }
+            submitLabel={product ? 'Speichern' : 'Anlegen'}
+            processing={form.processing}
+            submitTest="save-product-button"
+            onSubmit={submit}
+            onClose={onClose}
+        >
+            <Field
+                label="Basistyp"
+                required
+                validationMessage={form.errors.product_type_id}
+            >
+                <Dropdown
+                    id="product-type"
+                    data-test="product-type-select"
+                    value={selectedType?.label ?? ''}
+                    selectedOptions={[form.data.product_type_id]}
+                    onOptionSelect={(_, data) =>
+                        form.setData('product_type_id', data.optionValue ?? '')
+                    }
+                >
+                    {productTypes.map((type) => (
+                        <Option key={type.id} value={String(type.id)}>
+                            {type.label}
+                        </Option>
+                    ))}
+                </Dropdown>
+            </Field>
 
-                    <div className="grid gap-2">
-                        <Label htmlFor="product-type">Basistyp</Label>
-                        <Select
-                            value={form.data.product_type_id}
-                            onValueChange={(value) =>
-                                form.setData('product_type_id', value)
-                            }
-                        >
-                            <SelectTrigger
-                                id="product-type"
-                                className="w-full"
-                                data-test="product-type-select"
-                            >
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {productTypes.map((type) => (
-                                    <SelectItem
-                                        key={type.id}
-                                        value={String(type.id)}
-                                    >
-                                        {type.label}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        <InputError message={form.errors.product_type_id} />
-                    </div>
+            <Field label="Name" required validationMessage={form.errors.name}>
+                <Input
+                    id="product-name"
+                    value={form.data.name}
+                    onChange={(_, data) => form.setData('name', data.value)}
+                    autoComplete="off"
+                />
+            </Field>
 
-                    <div className="grid gap-2">
-                        <Label htmlFor="product-name">Name</Label>
-                        <Input
-                            id="product-name"
-                            value={form.data.name}
-                            onChange={(event) =>
-                                form.setData('name', event.target.value)
-                            }
-                            required
-                            autoComplete="off"
-                        />
-                        <InputError message={form.errors.name} />
-                    </div>
+            <Field label="SKU (optional)" validationMessage={form.errors.sku}>
+                <Input
+                    id="product-sku"
+                    value={form.data.sku}
+                    onChange={(_, data) => form.setData('sku', data.value)}
+                    autoComplete="off"
+                />
+            </Field>
 
-                    <div className="grid gap-2">
-                        <Label htmlFor="product-sku">SKU (optional)</Label>
-                        <Input
-                            id="product-sku"
-                            value={form.data.sku}
-                            onChange={(event) =>
-                                form.setData('sku', event.target.value)
-                            }
-                            autoComplete="off"
-                        />
-                        <InputError message={form.errors.sku} />
-                    </div>
-
-                    <div className="grid gap-2">
-                        <Label htmlFor="product-description">
-                            Beschreibung (optional)
-                        </Label>
-                        <textarea
-                            id="product-description"
-                            rows={3}
-                            value={form.data.description}
-                            onChange={(event) =>
-                                form.setData('description', event.target.value)
-                            }
-                            className={TEXTAREA_CLASS}
-                        />
-                        <InputError message={form.errors.description} />
-                    </div>
-
-                    <DialogFooter className="gap-2">
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={onClose}
-                        >
-                            Abbrechen
-                        </Button>
-                        <Button
-                            type="submit"
-                            disabled={form.processing}
-                            data-test="save-product-button"
-                        >
-                            {product ? 'Speichern' : 'Anlegen'}
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
+            <Field
+                label="Beschreibung (optional)"
+                validationMessage={form.errors.description}
+            >
+                <Textarea
+                    id="product-description"
+                    rows={3}
+                    resize="vertical"
+                    value={form.data.description}
+                    onChange={(_, data) =>
+                        form.setData('description', data.value)
+                    }
+                />
+            </Field>
+        </FormDialog>
     );
 }
 
@@ -519,34 +560,17 @@ function DeleteProductDialog({
     };
 
     return (
-        <Dialog
+        <ConfirmDialog
             open={product !== null}
-            onOpenChange={(open) => !open && onClose()}
+            title="Produkt löschen?"
+            processing={processing}
+            confirmTest="confirm-delete-product-button"
+            onConfirm={confirm}
+            onClose={onClose}
         >
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Produkt löschen?</DialogTitle>
-                    <DialogDescription>
-                        Das Produkt „{product?.name}“ wird mit allen Varianten
-                        und Attributwerten gelöscht. Das lässt sich nicht
-                        rückgängig machen.
-                    </DialogDescription>
-                </DialogHeader>
-                <DialogFooter className="gap-2">
-                    <Button variant="secondary" onClick={onClose}>
-                        Abbrechen
-                    </Button>
-                    <Button
-                        variant="destructive"
-                        onClick={confirm}
-                        disabled={processing}
-                        data-test="confirm-delete-product-button"
-                    >
-                        Löschen
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+            Das Produkt „{product?.name}“ wird mit allen Varianten und
+            Attributwerten gelöscht. Das lässt sich nicht rückgängig machen.
+        </ConfirmDialog>
     );
 }
 

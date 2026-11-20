@@ -1,40 +1,41 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import {
-    GripVertical,
-    Layers,
-    ListTree,
-    Pencil,
-    Plus,
-    Trash2,
-} from 'lucide-react';
+    Body1,
+    Body1Strong,
+    Button,
+    Caption1,
+    Card,
+    Dropdown,
+    Field,
+    Input,
+    Option,
+    Subtitle2,
+    Textarea,
+    Tooltip,
+    makeStyles,
+    mergeClasses,
+    tokens,
+} from '@fluentui/react-components';
+import {
+    Add20Regular,
+    Delete20Regular,
+    Edit20Regular,
+    ReOrderDotsVertical20Regular,
+    Stack20Regular,
+    TextBulletListTree20Regular,
+} from '@fluentui/react-icons';
 import { useEffect, useState } from 'react';
-import type { DragEvent, FormEvent, ReactNode } from 'react';
-import { toast } from '@/lib/toast';
+import type { DragEvent, ReactNode } from 'react';
 import ProductAttributeController from '@/actions/App/Http/Controllers/Admin/ProductAttributeController';
 import ProductAttributeGroupController from '@/actions/App/Http/Controllers/Admin/ProductAttributeGroupController';
-import Heading from '@/components/heading';
+import { ConfirmDialog } from '@/components/fluent/confirm-dialog';
+import { FormDialog } from '@/components/fluent/form-dialog';
+import { Page, PageHeader } from '@/components/fluent/page';
 import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { usePermissions } from '@/hooks/use-permissions';
-import { index } from '@/routes/admin/product-attributes';
 import { slugify } from '@/lib/slug';
+import { toast } from '@/lib/toast';
+import { index } from '@/routes/admin/product-attributes';
 
 type AttributeGroup = {
     id: number;
@@ -81,8 +82,101 @@ type DragHandlers = {
     onDragEnd: () => void;
 };
 
-const TEXTAREA_CLASS =
-    'min-h-16 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
+const useStyles = makeStyles({
+    grid: {
+        display: 'grid',
+        gap: tokens.spacingHorizontalL,
+        gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+        alignItems: 'start',
+        '@media (max-width: 1023px)': {
+            gridTemplateColumns: 'minmax(0, 1fr)',
+        },
+    },
+    section: { padding: 0, gap: 0 },
+    sectionHead: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: tokens.spacingHorizontalS,
+        padding: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalL}`,
+        borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+    },
+    sectionTitle: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: tokens.spacingHorizontalS,
+    },
+    empty: {
+        padding: `${tokens.spacingVerticalXXL} ${tokens.spacingHorizontalL}`,
+        textAlign: 'center',
+        color: tokens.colorNeutralForeground3,
+    },
+    row: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: tokens.spacingHorizontalS,
+        padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalL}`,
+        borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+        borderTop: `${tokens.strokeWidthThick} solid transparent`,
+        cursor: 'grab',
+        ':last-child': { borderBottomColor: 'transparent' },
+        ':hover': { backgroundColor: tokens.colorSubtleBackgroundHover },
+        ':active': { cursor: 'grabbing' },
+    },
+    dragging: { opacity: 0.4 },
+    dropTarget: { borderTopColor: tokens.colorBrandStroke1 },
+    endIndicator: {
+        height: tokens.strokeWidthThick,
+        backgroundColor: tokens.colorBrandStroke1,
+    },
+    rowMain: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: tokens.spacingHorizontalS,
+        minWidth: 0,
+    },
+    grip: { flexShrink: 0, color: tokens.colorNeutralForeground3 },
+    text: { display: 'flex', flexDirection: 'column', minWidth: 0 },
+    truncate: {
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+    },
+    muted: { color: tokens.colorNeutralForeground3 },
+    mono: { fontFamily: tokens.fontFamilyMonospace },
+    actions: { display: 'flex', flexShrink: 0 },
+    pair: {
+        display: 'grid',
+        gap: tokens.spacingHorizontalL,
+        gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+        '@media (max-width: 640px)': {
+            gridTemplateColumns: 'minmax(0, 1fr)',
+        },
+    },
+    columnsHead: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+    },
+    columns: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: tokens.spacingVerticalM,
+        maxHeight: '320px',
+        overflowY: 'auto',
+        padding: tokens.spacingHorizontalM,
+        borderRadius: tokens.borderRadiusMedium,
+        border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+        backgroundColor: tokens.colorNeutralBackground2,
+    },
+    column: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: tokens.spacingVerticalS,
+        padding: tokens.spacingHorizontalM,
+    },
+});
 
 export default function ProductAttributesIndex({
     groups,
@@ -91,6 +185,7 @@ export default function ProductAttributesIndex({
     columnTypes,
     appliesTo,
 }: Props) {
+    const styles = useStyles();
     const { can } = usePermissions();
 
     const [groupDialog, setGroupDialog] = useState<
@@ -153,76 +248,78 @@ export default function ProductAttributesIndex({
         <>
             <Head title="Produkt-Attribute" />
 
-            <div className="flex flex-col gap-6 p-4">
-                <Heading
+            <Page>
+                <PageHeader
                     title="Produkt-Attribute"
                     description="Gruppen (Reiter der Produktmaske) und Attribute für alle Basistypen. Die Reihenfolge lässt sich per Drag & Drop ändern."
                 />
 
-                <div className="grid gap-4 lg:grid-cols-2">
-                    <section className="rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
-                            <div className="flex items-center gap-2">
-                                <Layers className="size-4" />
-                                <h2 className="font-semibold">
-                                    Attributgruppen
-                                </h2>
-                            </div>
+                <div className={styles.grid}>
+                    <Card className={styles.section}>
+                        <div className={styles.sectionHead}>
+                            <span className={styles.sectionTitle}>
+                                <Stack20Regular />
+                                <Subtitle2 as="h2">Attributgruppen</Subtitle2>
+                            </span>
                             {can('product_definitions.create') && (
                                 <Button
-                                    size="sm"
+                                    size="small"
+                                    icon={<Add20Regular />}
                                     onClick={() => setGroupDialog('new')}
                                 >
-                                    <Plus />
                                     Neu
                                 </Button>
                             )}
                         </div>
 
                         {sortableGroups.list.length === 0 ? (
-                            <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+                            <Body1 className={styles.empty}>
                                 Noch keine Attributgruppen.
-                            </p>
+                            </Body1>
                         ) : (
                             <div {...sortableGroups.listProps}>
                                 {sortableGroups.list.map((group) => (
                                     <DefinitionRow
                                         key={group.id}
                                         primary={group.label}
-                                        secondary={group.key}
+                                        secondary={
+                                            <span className={styles.mono}>
+                                                {group.key}
+                                            </span>
+                                        }
                                         drag={sortableGroups.rowProps(group)}
                                         onEdit={() => setGroupDialog(group)}
                                         onDelete={() => setDeletingGroup(group)}
                                     />
                                 ))}
                                 {sortableGroups.showEndIndicator && (
-                                    <div className="h-0.5 bg-primary" />
+                                    <div className={styles.endIndicator} />
                                 )}
                             </div>
                         )}
-                    </section>
+                    </Card>
 
-                    <section className="rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
-                            <div className="flex items-center gap-2">
-                                <ListTree className="size-4" />
-                                <h2 className="font-semibold">Attribute</h2>
-                            </div>
+                    <Card className={styles.section}>
+                        <div className={styles.sectionHead}>
+                            <span className={styles.sectionTitle}>
+                                <TextBulletListTree20Regular />
+                                <Subtitle2 as="h2">Attribute</Subtitle2>
+                            </span>
                             {can('product_definitions.create') && (
                                 <Button
-                                    size="sm"
+                                    size="small"
+                                    icon={<Add20Regular />}
                                     onClick={() => setAttributeDialog('new')}
                                 >
-                                    <Plus />
                                     Neu
                                 </Button>
                             )}
                         </div>
 
                         {sortableAttributes.list.length === 0 ? (
-                            <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+                            <Body1 className={styles.empty}>
                                 Noch keine Attribute.
-                            </p>
+                            </Body1>
                         ) : (
                             <div {...sortableAttributes.listProps}>
                                 {sortableAttributes.list.map((attribute) => (
@@ -245,7 +342,7 @@ export default function ProductAttributesIndex({
                                                     attribute.applies_to
                                                 ] ?? attribute.applies_to}{' '}
                                                 ·{' '}
-                                                <span className="font-mono">
+                                                <span className={styles.mono}>
                                                     {attribute.key}
                                                 </span>
                                             </>
@@ -262,13 +359,13 @@ export default function ProductAttributesIndex({
                                     />
                                 ))}
                                 {sortableAttributes.showEndIndicator && (
-                                    <div className="h-0.5 bg-primary" />
+                                    <div className={styles.endIndicator} />
                                 )}
                             </div>
                         )}
-                    </section>
+                    </Card>
                 </div>
-            </div>
+            </Page>
 
             {groupDialog !== null && (
                 <GroupDialog
@@ -444,6 +541,7 @@ function DefinitionRow({
     onEdit: () => void;
     onDelete: () => void;
 }) {
+    const styles = useStyles();
     const { can } = usePermissions();
     const { isDragging, isDropTarget, ...handlers } = drag;
 
@@ -451,40 +549,44 @@ function DefinitionRow({
         <div
             draggable
             {...handlers}
-            className={`flex cursor-grab items-center justify-between gap-2 border-b px-4 py-3 last:border-0 active:cursor-grabbing ${
-                isDragging ? 'opacity-40' : ''
-            } ${isDropTarget ? 'border-t-2 border-t-primary' : ''}`}
+            className={mergeClasses(
+                styles.row,
+                isDragging && styles.dragging,
+                isDropTarget && styles.dropTarget,
+            )}
         >
-            <div className="flex min-w-0 items-center gap-2">
-                <GripVertical className="size-4 shrink-0 text-muted-foreground" />
-                <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{primary}</p>
-                    <p className="truncate text-xs text-muted-foreground">
+            <div className={styles.rowMain}>
+                <ReOrderDotsVertical20Regular className={styles.grip} />
+                <div className={styles.text}>
+                    <Body1Strong className={styles.truncate}>
+                        {primary}
+                    </Body1Strong>
+                    <Caption1
+                        className={mergeClasses(styles.truncate, styles.muted)}
+                    >
                         {secondary}
-                    </p>
+                    </Caption1>
                 </div>
             </div>
 
-            <div className="flex shrink-0 gap-1">
+            <div className={styles.actions}>
                 {can('product_definitions.update') && (
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={onEdit}
-                        aria-label="Bearbeiten"
-                    >
-                        <Pencil />
-                    </Button>
+                    <Tooltip content="Bearbeiten" relationship="label">
+                        <Button
+                            appearance="subtle"
+                            icon={<Edit20Regular />}
+                            onClick={onEdit}
+                        />
+                    </Tooltip>
                 )}
                 {can('product_definitions.delete') && (
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={onDelete}
-                        aria-label="Löschen"
-                    >
-                        <Trash2 />
-                    </Button>
+                    <Tooltip content="Löschen" relationship="label">
+                        <Button
+                            appearance="subtle"
+                            icon={<Delete20Regular />}
+                            onClick={onDelete}
+                        />
+                    </Tooltip>
                 )}
             </div>
         </div>
@@ -513,9 +615,7 @@ function GroupDialog({
         }));
     };
 
-    const submit = (event: FormEvent) => {
-        event.preventDefault();
-
+    const submit = () => {
         const options = { preserveScroll: true, onSuccess: () => onClose() };
 
         if (group) {
@@ -529,62 +629,46 @@ function GroupDialog({
     };
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent>
-                <form onSubmit={submit} className="space-y-6">
-                    <DialogHeader>
-                        <DialogTitle>
-                            {group
-                                ? 'Attributgruppe bearbeiten'
-                                : 'Attributgruppe anlegen'}
-                        </DialogTitle>
-                        <DialogDescription>
-                            Eine Gruppe ist ein Reiter in der Produktmaske.
-                        </DialogDescription>
-                    </DialogHeader>
+        <FormDialog
+            title={
+                group ? 'Attributgruppe bearbeiten' : 'Attributgruppe anlegen'
+            }
+            description="Eine Gruppe ist ein Reiter in der Produktmaske."
+            submitLabel={group ? 'Speichern' : 'Anlegen'}
+            processing={form.processing}
+            onSubmit={submit}
+            onClose={onClose}
+        >
+            <Field
+                label="Bezeichnung"
+                required
+                validationMessage={form.errors.label}
+            >
+                <Input
+                    id="group-label"
+                    value={form.data.label}
+                    onChange={(_, data) => setLabel(data.value)}
+                    autoComplete="off"
+                />
+            </Field>
 
-                    <div className="grid gap-2">
-                        <Label htmlFor="group-label">Bezeichnung</Label>
-                        <Input
-                            id="group-label"
-                            value={form.data.label}
-                            onChange={(event) => setLabel(event.target.value)}
-                            required
-                            autoComplete="off"
-                        />
-                        <InputError message={form.errors.label} />
-                    </div>
-
-                    <div className="grid gap-2">
-                        <Label htmlFor="group-key">Schlüssel (technisch)</Label>
-                        <Input
-                            id="group-key"
-                            value={form.data.key}
-                            onChange={(event) => {
-                                setKeyTouched(true);
-                                form.setData('key', event.target.value);
-                            }}
-                            required
-                            autoComplete="off"
-                        />
-                        <InputError message={form.errors.key} />
-                    </div>
-
-                    <DialogFooter className="gap-2">
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={onClose}
-                        >
-                            Abbrechen
-                        </Button>
-                        <Button type="submit" disabled={form.processing}>
-                            {group ? 'Speichern' : 'Anlegen'}
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
+            <Field
+                label="Schlüssel (technisch)"
+                required
+                hint="Kleinbuchstaben, Ziffern und _"
+                validationMessage={form.errors.key}
+            >
+                <Input
+                    id="group-key"
+                    value={form.data.key}
+                    onChange={(_, data) => {
+                        setKeyTouched(true);
+                        form.setData('key', data.value);
+                    }}
+                    autoComplete="off"
+                />
+            </Field>
+        </FormDialog>
     );
 }
 
@@ -624,6 +708,7 @@ function AttributeDialog({
     appliesTo: Record<string, string>;
     onClose: () => void;
 }) {
+    const styles = useStyles();
     const [values, setValues] = useState<AttributeValues>(() => ({
         key: attribute?.key ?? '',
         label: attribute?.label ?? '',
@@ -735,9 +820,7 @@ function AttributeDialog({
         return null;
     };
 
-    const submit = (event: FormEvent) => {
-        event.preventDefault();
-
+    const submit = () => {
         const payload = {
             key: values.key,
             label: values.label,
@@ -779,349 +862,298 @@ function AttributeDialog({
         values.type === 'select' || values.type === 'multiselect';
     const showColumns = values.type === 'table';
     const missingColumns = showColumns && values.columns.length === 0;
+    const groupLabel =
+        values.group_id === ''
+            ? 'Allgemein (keine Gruppe)'
+            : (groups.find((group) => String(group.id) === values.group_id)
+                  ?.label ?? '');
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="sm:max-w-2xl">
-                <form onSubmit={submit} className="space-y-4">
-                    <DialogHeader>
-                        <DialogTitle>
-                            {attribute
-                                ? 'Attribut bearbeiten'
-                                : 'Attribut anlegen'}
-                        </DialogTitle>
-                        <DialogDescription>
-                            Der Schlüssel ist global eindeutig — dasselbe
-                            Attribut darf in mehreren Basistypen hängen.
-                        </DialogDescription>
-                    </DialogHeader>
+        <FormDialog
+            size="large"
+            title={attribute ? 'Attribut bearbeiten' : 'Attribut anlegen'}
+            description="Der Schlüssel ist global eindeutig — dasselbe Attribut darf in mehreren Basistypen hängen."
+            submitLabel={attribute ? 'Speichern' : 'Anlegen'}
+            processing={processing}
+            submitDisabled={missingColumns}
+            onSubmit={submit}
+            onClose={onClose}
+        >
+            <div className={styles.pair}>
+                <Field
+                    label="Bezeichnung"
+                    required
+                    validationMessage={errors.label}
+                >
+                    <Input
+                        id="attribute-label"
+                        value={values.label}
+                        onChange={(_, data) => setLabel(data.value)}
+                        autoComplete="off"
+                    />
+                </Field>
 
-                    <div className="grid gap-2">
-                        <Label htmlFor="attribute-label">Bezeichnung</Label>
-                        <Input
-                            id="attribute-label"
-                            value={values.label}
-                            onChange={(event) => setLabel(event.target.value)}
-                            required
-                            autoComplete="off"
-                        />
-                        <InputError message={errors.label} />
-                    </div>
+                <Field
+                    label="Schlüssel (technisch)"
+                    required
+                    hint="Kleinbuchstaben, Ziffern und _"
+                    validationMessage={errors.key}
+                >
+                    <Input
+                        id="attribute-key"
+                        value={values.key}
+                        onChange={(_, data) => {
+                            setKeyTouched(true);
+                            set('key', data.value);
+                        }}
+                        autoComplete="off"
+                    />
+                </Field>
+            </div>
 
-                    <div className="grid gap-2">
-                        <Label htmlFor="attribute-key">
-                            Schlüssel (technisch)
-                        </Label>
-                        <Input
-                            id="attribute-key"
-                            value={values.key}
-                            onChange={(event) => {
-                                setKeyTouched(true);
-                                set('key', event.target.value);
-                            }}
-                            required
-                            autoComplete="off"
-                        />
-                        <InputError message={errors.key} />
-                    </div>
+            <Field
+                label="Ausfüllhinweis"
+                validationMessage={errors.description}
+            >
+                <Textarea
+                    id="attribute-description"
+                    value={values.description}
+                    onChange={(_, data) => set('description', data.value)}
+                    rows={2}
+                    resize="vertical"
+                    placeholder="z. B. Auswählen aus Liste"
+                />
+            </Field>
 
-                    <div className="grid gap-2">
-                        <Label htmlFor="attribute-description">
-                            Ausfüllhinweis
-                        </Label>
-                        <textarea
-                            id="attribute-description"
-                            value={values.description}
-                            onChange={(event) =>
-                                set('description', event.target.value)
-                            }
-                            rows={2}
-                            placeholder="z. B. Auswählen aus Liste"
-                            className={TEXTAREA_CLASS}
-                        />
-                        <InputError message={errors.description} />
-                    </div>
+            <div className={styles.pair}>
+                <Field label="Typ" validationMessage={errors.type}>
+                    <Dropdown
+                        id="attribute-type"
+                        value={attributeTypes[values.type] ?? values.type}
+                        selectedOptions={[values.type]}
+                        onOptionSelect={(_, data) =>
+                            set('type', data.optionValue ?? 'text')
+                        }
+                    >
+                        {Object.entries(attributeTypes).map(
+                            ([value, label]) => (
+                                <Option key={value} value={value}>
+                                    {label}
+                                </Option>
+                            ),
+                        )}
+                    </Dropdown>
+                </Field>
 
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        <div className="grid gap-2">
-                            <Label htmlFor="attribute-type">Typ</Label>
-                            <Select
-                                value={values.type}
-                                onValueChange={(value) => set('type', value)}
-                            >
-                                <SelectTrigger
-                                    id="attribute-type"
-                                    className="w-full"
-                                >
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {Object.entries(attributeTypes).map(
-                                        ([value, label]) => (
-                                            <SelectItem
-                                                key={value}
-                                                value={value}
-                                            >
-                                                {label}
-                                            </SelectItem>
-                                        ),
-                                    )}
-                                </SelectContent>
-                            </Select>
-                            <InputError message={errors.type} />
-                        </div>
+                <Field
+                    label="Einheit (optional)"
+                    validationMessage={errors.unit}
+                >
+                    <Input
+                        id="attribute-unit"
+                        value={values.unit}
+                        onChange={(_, data) => set('unit', data.value)}
+                        autoComplete="off"
+                    />
+                </Field>
+            </div>
 
-                        <div className="grid gap-2">
-                            <Label htmlFor="attribute-unit">
-                                Einheit (optional)
-                            </Label>
-                            <Input
-                                id="attribute-unit"
-                                value={values.unit}
-                                onChange={(event) =>
-                                    set('unit', event.target.value)
-                                }
-                                autoComplete="off"
-                            />
-                            <InputError message={errors.unit} />
-                        </div>
-                    </div>
+            <div className={styles.pair}>
+                <Field
+                    label="Gruppe (Reiter)"
+                    validationMessage={errors.group_id}
+                >
+                    <Dropdown
+                        id="attribute-group"
+                        value={groupLabel}
+                        selectedOptions={[
+                            values.group_id === '' ? 'none' : values.group_id,
+                        ]}
+                        onOptionSelect={(_, data) =>
+                            set(
+                                'group_id',
+                                data.optionValue === 'none' ||
+                                    data.optionValue === undefined
+                                    ? ''
+                                    : data.optionValue,
+                            )
+                        }
+                    >
+                        <Option value="none">Allgemein (keine Gruppe)</Option>
+                        {groups.map((group) => (
+                            <Option key={group.id} value={String(group.id)}>
+                                {group.label}
+                            </Option>
+                        ))}
+                    </Dropdown>
+                </Field>
 
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        <div className="grid gap-2">
-                            <Label htmlFor="attribute-group">
-                                Gruppe (Reiter)
-                            </Label>
-                            <Select
-                                value={
-                                    values.group_id === ''
-                                        ? 'none'
-                                        : values.group_id
-                                }
-                                onValueChange={(value) =>
-                                    set(
-                                        'group_id',
-                                        value === 'none' ? '' : value,
-                                    )
-                                }
-                            >
-                                <SelectTrigger
-                                    id="attribute-group"
-                                    className="w-full"
-                                >
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="none">
-                                        Allgemein (keine Gruppe)
-                                    </SelectItem>
-                                    {groups.map((group) => (
-                                        <SelectItem
-                                            key={group.id}
-                                            value={String(group.id)}
-                                        >
-                                            {group.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <InputError message={errors.group_id} />
-                        </div>
+                <Field
+                    label="Geltungsbereich"
+                    validationMessage={errors.applies_to}
+                >
+                    <Dropdown
+                        id="attribute-applies-to"
+                        value={
+                            appliesTo[values.applies_to] ?? values.applies_to
+                        }
+                        selectedOptions={[values.applies_to]}
+                        onOptionSelect={(_, data) =>
+                            set('applies_to', data.optionValue ?? 'product')
+                        }
+                    >
+                        {Object.entries(appliesTo).map(([value, label]) => (
+                            <Option key={value} value={value}>
+                                {label}
+                            </Option>
+                        ))}
+                    </Dropdown>
+                </Field>
+            </div>
 
-                        <div className="grid gap-2">
-                            <Label htmlFor="attribute-applies-to">
-                                Geltungsbereich
-                            </Label>
-                            <Select
-                                value={values.applies_to}
-                                onValueChange={(value) =>
-                                    set('applies_to', value)
-                                }
-                            >
-                                <SelectTrigger
-                                    id="attribute-applies-to"
-                                    className="w-full"
-                                >
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {Object.entries(appliesTo).map(
-                                        ([value, label]) => (
-                                            <SelectItem
-                                                key={value}
-                                                value={value}
-                                            >
-                                                {label}
-                                            </SelectItem>
-                                        ),
-                                    )}
-                                </SelectContent>
-                            </Select>
-                            <InputError message={errors.applies_to} />
-                        </div>
-                    </div>
+            {showOptions && (
+                <Field
+                    label="Optionen (eine pro Zeile)"
+                    validationMessage={errors.options}
+                >
+                    <Textarea
+                        id="attribute-options"
+                        value={values.optionsText}
+                        onChange={(_, data) => set('optionsText', data.value)}
+                        rows={4}
+                        resize="vertical"
+                    />
+                </Field>
+            )}
 
-                    {showOptions && (
-                        <div className="grid gap-2">
-                            <Label htmlFor="attribute-options">
-                                Optionen (eine pro Zeile)
-                            </Label>
-                            <textarea
-                                id="attribute-options"
-                                value={values.optionsText}
-                                onChange={(event) =>
-                                    set('optionsText', event.target.value)
-                                }
-                                rows={4}
-                                className={TEXTAREA_CLASS}
-                            />
-                            <InputError message={errors.options} />
-                        </div>
-                    )}
-
-                    {showColumns && (
-                        <div className="grid gap-2">
-                            <div className="flex items-center justify-between">
-                                <Label>Spalten</Label>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={addColumn}
-                                >
-                                    <Plus />
-                                    Spalte hinzufügen
-                                </Button>
-                            </div>
-
-                            <div className="max-h-80 space-y-3 overflow-y-auto rounded-lg border p-3">
-                                {values.columns.length === 0 && (
-                                    <p className="text-center text-sm text-muted-foreground">
-                                        Mindestens eine Spalte ist nötig.
-                                    </p>
-                                )}
-
-                                {values.columns.map((column, index) => (
-                                    <div
-                                        key={index}
-                                        className="rounded-lg border p-3"
-                                    >
-                                        <div className="flex items-center justify-between gap-2">
-                                            <span className="text-xs font-medium text-muted-foreground">
-                                                Spalte {index + 1}
-                                            </span>
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon"
-                                                onClick={() =>
-                                                    removeColumn(index)
-                                                }
-                                                aria-label={`Spalte ${index + 1} entfernen`}
-                                            >
-                                                <Trash2 />
-                                            </Button>
-                                        </div>
-
-                                        <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                                            <Input
-                                                placeholder="Bezeichnung"
-                                                value={column.label}
-                                                onChange={(event) =>
-                                                    setColumnLabel(
-                                                        index,
-                                                        event.target.value,
-                                                    )
-                                                }
-                                            />
-                                            <Input
-                                                placeholder="Schlüssel"
-                                                value={column.key}
-                                                onChange={(event) =>
-                                                    updateColumn(index, {
-                                                        key: event.target.value,
-                                                        keyTouched: true,
-                                                    })
-                                                }
-                                            />
-                                            <Select
-                                                value={column.type}
-                                                onValueChange={(value) =>
-                                                    updateColumn(index, {
-                                                        type: value,
-                                                    })
-                                                }
-                                            >
-                                                <SelectTrigger className="w-full">
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {Object.entries(
-                                                        columnTypes,
-                                                    ).map(([value, label]) => (
-                                                        <SelectItem
-                                                            key={value}
-                                                            value={value}
-                                                        >
-                                                            {label}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                            <Input
-                                                placeholder="Einheit (optional)"
-                                                value={column.unit}
-                                                onChange={(event) =>
-                                                    updateColumn(index, {
-                                                        unit: event.target
-                                                            .value,
-                                                    })
-                                                }
-                                            />
-                                        </div>
-
-                                        {(column.type === 'select' ||
-                                            column.type === 'multiselect') && (
-                                            <textarea
-                                                rows={3}
-                                                placeholder="Optionen (eine pro Zeile)"
-                                                value={column.options}
-                                                onChange={(event) =>
-                                                    updateColumn(index, {
-                                                        options:
-                                                            event.target.value,
-                                                    })
-                                                }
-                                                className={`${TEXTAREA_CLASS} mt-2`}
-                                            />
-                                        )}
-                                    </div>
-                                ))}
-                            </div>
-
-                            <InputError message={errors['options']} />
-                            <InputError message={errors['options.columns']} />
-                        </div>
-                    )}
-
-                    <DialogFooter className="gap-2">
+            {showColumns && (
+                <div>
+                    <div className={styles.columnsHead}>
+                        <Body1Strong>Spalten</Body1Strong>
                         <Button
                             type="button"
-                            variant="secondary"
-                            onClick={onClose}
+                            appearance="subtle"
+                            size="small"
+                            icon={<Add20Regular />}
+                            onClick={addColumn}
                         >
-                            Abbrechen
+                            Spalte hinzufügen
                         </Button>
-                        <Button
-                            type="submit"
-                            disabled={processing || missingColumns}
-                        >
-                            {attribute ? 'Speichern' : 'Anlegen'}
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
+                    </div>
+
+                    <div className={styles.columns}>
+                        {values.columns.length === 0 && (
+                            <Body1 className={styles.empty}>
+                                Mindestens eine Spalte ist nötig.
+                            </Body1>
+                        )}
+
+                        {values.columns.map((column, index) => (
+                            <Card key={index} className={styles.column}>
+                                <div className={styles.columnsHead}>
+                                    <Caption1 className={styles.muted}>
+                                        Spalte {index + 1}
+                                    </Caption1>
+                                    <Button
+                                        type="button"
+                                        appearance="subtle"
+                                        size="small"
+                                        icon={<Delete20Regular />}
+                                        onClick={() => removeColumn(index)}
+                                        aria-label={`Spalte ${index + 1} entfernen`}
+                                    />
+                                </div>
+
+                                <div className={styles.pair}>
+                                    <Input
+                                        aria-label="Bezeichnung"
+                                        placeholder="Bezeichnung"
+                                        value={column.label}
+                                        onChange={(_, data) =>
+                                            setColumnLabel(index, data.value)
+                                        }
+                                    />
+                                    <Input
+                                        aria-label="Schlüssel"
+                                        placeholder="Schlüssel"
+                                        value={column.key}
+                                        onChange={(_, data) =>
+                                            updateColumn(index, {
+                                                key: data.value,
+                                                keyTouched: true,
+                                            })
+                                        }
+                                    />
+                                    <Dropdown
+                                        aria-label="Spaltentyp"
+                                        value={
+                                            columnTypes[column.type] ??
+                                            column.type
+                                        }
+                                        selectedOptions={[column.type]}
+                                        onOptionSelect={(_, data) =>
+                                            updateColumn(index, {
+                                                type:
+                                                    data.optionValue ?? 'text',
+                                            })
+                                        }
+                                    >
+                                        {Object.entries(columnTypes).map(
+                                            ([value, label]) => (
+                                                <Option
+                                                    key={value}
+                                                    value={value}
+                                                >
+                                                    {label}
+                                                </Option>
+                                            ),
+                                        )}
+                                    </Dropdown>
+                                    <Input
+                                        aria-label="Einheit"
+                                        placeholder="Einheit (optional)"
+                                        value={column.unit}
+                                        onChange={(_, data) =>
+                                            updateColumn(index, {
+                                                unit: data.value,
+                                            })
+                                        }
+                                    />
+                                </div>
+
+                                {(column.type === 'select' ||
+                                    column.type === 'multiselect') && (
+                                    <Textarea
+                                        aria-label="Optionen"
+                                        rows={3}
+                                        resize="vertical"
+                                        placeholder="Optionen (eine pro Zeile)"
+                                        value={column.options}
+                                        onChange={(_, data) =>
+                                            updateColumn(index, {
+                                                options: data.value,
+                                            })
+                                        }
+                                    />
+                                )}
+
+                                <InputError
+                                    message={
+                                        errors[
+                                            `options.columns.${index}.key`
+                                        ] ??
+                                        errors[`options.columns.${index}.label`]
+                                    }
+                                />
+                            </Card>
+                        ))}
+                    </div>
+
+                    <InputError message={errors['options']} />
+                    <InputError message={errors['options.columns']} />
+                </div>
+            )}
+        </FormDialog>
     );
 }
 
@@ -1158,26 +1190,15 @@ function DeleteDialog({
     };
 
     return (
-        <Dialog open={url !== null} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>{title}</DialogTitle>
-                    <DialogDescription>{description}</DialogDescription>
-                </DialogHeader>
-                <DialogFooter className="gap-2">
-                    <Button variant="secondary" onClick={onClose}>
-                        Abbrechen
-                    </Button>
-                    <Button
-                        variant="destructive"
-                        onClick={confirm}
-                        disabled={processing}
-                    >
-                        Löschen
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+        <ConfirmDialog
+            open={url !== null}
+            title={title}
+            processing={processing}
+            onConfirm={confirm}
+            onClose={onClose}
+        >
+            {description}
+        </ConfirmDialog>
     );
 }
 

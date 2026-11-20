@@ -73,6 +73,7 @@ const useStyles = makeStyles({
         gap: tokens.spacingHorizontalS,
     },
     muted: { color: tokens.colorNeutralForeground3 },
+    cardActions: { display: 'flex', flexWrap: 'nowrap' },
     footer: {
         display: 'flex',
         alignItems: 'center',
@@ -159,7 +160,7 @@ export default function RolesIndex({ roles, areas, abilities }: Props) {
                                     ) : undefined
                                 }
                                 action={
-                                    <span>
+                                    <span className={styles.cardActions}>
                                         {can('roles.update') &&
                                             (isAdmin || !role.full_access) && (
                                                 <Tooltip

@@ -1,12 +1,38 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { Layers, Package, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+    Badge,
+    Body1,
+    Button,
+    Caption1,
+    Card,
+    Field,
+    Input,
+    Menu,
+    MenuItem,
+    MenuList,
+    MenuPopover,
+    MenuTrigger,
+    makeStyles,
+    mergeClasses,
+    tokens,
+} from '@fluentui/react-components';
+import {
+    Add20Regular,
+    Box20Regular,
+    Delete20Regular,
+    Edit20Regular,
+    MoreHorizontal20Regular,
+    Stack20Regular,
+} from '@fluentui/react-icons';
 import { useEffect, useMemo, useState } from 'react';
-import type { FormEvent } from 'react';
-import { toast } from '@/lib/toast';
 import ProductController from '@/actions/App/Http/Controllers/ProductController';
 import ProductVariantController from '@/actions/App/Http/Controllers/ProductVariantController';
 import AlertError from '@/components/alert-error';
-import InputError from '@/components/input-error';
+import { ConfirmDialog } from '@/components/fluent/confirm-dialog';
+import { EmptyState } from '@/components/fluent/empty-state';
+import { FormDialog } from '@/components/fluent/form-dialog';
+import { Page, PageHeader } from '@/components/fluent/page';
+import { Stack } from '@/components/fluent/stack';
 import type { AttributeValue } from '@/components/products/attribute-field';
 import {
     AttributeGrid,
@@ -15,20 +41,80 @@ import {
     type AttributeGroup,
     type ProductAttribute,
 } from '@/components/products/attribute-tabs';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { usePermissions } from '@/hooks/use-permissions';
+import { toast } from '@/lib/toast';
 import { index } from '@/routes/products';
+
+const useStyles = makeStyles({
+    meta: {
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: tokens.spacingHorizontalM,
+        color: tokens.colorNeutralForeground3,
+    },
+    body: {
+        display: 'flex',
+        alignItems: 'flex-start',
+        gap: tokens.spacingHorizontalXL,
+        '@media (max-width: 1023px)': {
+            flexDirection: 'column',
+            alignItems: 'stretch',
+        },
+    },
+    aside: {
+        width: '280px',
+        flexShrink: 0,
+        padding: 0,
+        gap: 0,
+        '@media (max-width: 1023px)': { width: 'auto' },
+    },
+    panel: {
+        flexGrow: 1,
+        minWidth: 0,
+        padding: tokens.spacingHorizontalXL,
+    },
+    item: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: tokens.spacingHorizontalXXS,
+        paddingRight: tokens.spacingHorizontalXS,
+        borderLeft: `${tokens.strokeWidthThicker} solid transparent`,
+        ':hover': { backgroundColor: tokens.colorSubtleBackgroundHover },
+    },
+    selected: {
+        backgroundColor: tokens.colorSubtleBackgroundSelected,
+        borderLeftColor: tokens.colorBrandStroke1,
+        ':hover': { backgroundColor: tokens.colorSubtleBackgroundSelected },
+    },
+    select: {
+        flexGrow: 1,
+        minWidth: 0,
+        justifyContent: 'flex-start',
+        fontWeight: tokens.fontWeightRegular,
+        paddingTop: tokens.spacingVerticalS,
+        paddingBottom: tokens.spacingVerticalS,
+    },
+    product: {
+        borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+    },
+    section: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalM} ${tokens.spacingVerticalXS}`,
+        color: tokens.colorNeutralForeground3,
+        textTransform: 'uppercase',
+        letterSpacing: '0.04em',
+    },
+    noVariants: {
+        padding: `0 ${tokens.spacingHorizontalM} ${tokens.spacingVerticalM}`,
+        color: tokens.colorNeutralForeground3,
+    },
+    list: { paddingBottom: tokens.spacingVerticalS },
+    muted: { color: tokens.colorNeutralForeground3 },
+    actions: { display: 'flex', justifyContent: 'flex-end' },
+});
 
 type ProductTypeSummary = {
     id: number;
@@ -81,6 +167,7 @@ export default function ProductShow({
     attributeValues,
     variants,
 }: Props) {
+    const styles = useStyles();
     const { can } = usePermissions();
     const canWrite = can('products.update');
 
@@ -111,27 +198,23 @@ export default function ProductShow({
         <>
             <Head title={product.name} />
 
-            <div className="flex flex-col gap-6 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="space-y-1">
-                        <h1 className="text-xl font-semibold tracking-tight">
-                            {product.name}
-                        </h1>
-                        <p className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-                            <Badge variant="outline">
+            <Page>
+                <PageHeader
+                    title={product.name}
+                    meta={
+                        <span className={styles.meta}>
+                            <Badge appearance="outline" color="brand">
                                 {product.type?.label ?? 'Ohne Basistyp'}
                             </Badge>
-                            {product.sku && <span>SKU: {product.sku}</span>}
-                        </p>
-                        {product.description && (
-                            <p className="max-w-2xl text-sm text-muted-foreground">
-                                {product.description}
-                            </p>
-                        )}
-                    </div>
-                </div>
+                            {product.sku && (
+                                <Caption1>SKU: {product.sku}</Caption1>
+                            )}
+                        </span>
+                    }
+                    description={product.description ?? undefined}
+                />
 
-                <div className="flex flex-col gap-6 lg:flex-row">
+                <div className={styles.body}>
                     <VariantSelector
                         variants={variants}
                         selectedVariantId={selectedVariantId}
@@ -141,7 +224,7 @@ export default function ProductShow({
                         onDelete={setDeletingVariant}
                     />
 
-                    <section className="min-w-0 flex-1 rounded-xl border p-4 lg:p-6">
+                    <Card className={styles.panel}>
                         {selectedVariant === null ? (
                             <ProductAttributesPanel
                                 product={product}
@@ -161,9 +244,9 @@ export default function ProductShow({
                                 canWrite={canWrite}
                             />
                         )}
-                    </section>
+                    </Card>
                 </div>
-            </div>
+            </Page>
 
             {variantDialog !== null && (
                 <VariantDialog
@@ -198,100 +281,113 @@ function VariantSelector({
     onEdit: (variant: Variant) => void;
     onDelete: (variant: Variant) => void;
 }) {
+    const styles = useStyles();
     const { can } = usePermissions();
     const canWrite = can('products.update');
     const canDelete = can('products.delete');
 
     return (
-        <aside className="w-full shrink-0 lg:w-72">
-            <div className="overflow-hidden rounded-xl border">
-                <button
-                    type="button"
+        <Card className={styles.aside}>
+            <div
+                className={mergeClasses(
+                    styles.item,
+                    styles.product,
+                    selectedVariantId === null && styles.selected,
+                )}
+            >
+                <Button
+                    appearance="transparent"
+                    className={styles.select}
+                    icon={<Box20Regular />}
                     data-test="select-product"
+                    aria-pressed={selectedVariantId === null}
                     onClick={() => onSelect(null)}
-                    className={`flex w-full items-center gap-2 border-b px-4 py-3 text-left text-sm font-medium transition-colors ${
-                        selectedVariantId === null
-                            ? 'bg-muted'
-                            : 'hover:bg-muted/50'
-                    }`}
                 >
-                    <Package className="size-4 shrink-0" />
                     Basisprodukt
-                </button>
+                </Button>
+            </div>
 
-                <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-1">
-                    <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                        Varianten
-                    </span>
-                    {can('products.create') && (
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-7"
-                            aria-label="Variante anlegen"
-                            data-test="new-variant-button"
-                            onClick={onCreate}
-                        >
-                            <Plus />
-                        </Button>
-                    )}
-                </div>
-
-                {variants.length === 0 ? (
-                    <p className="px-4 pb-4 text-xs text-muted-foreground">
-                        Noch keine Varianten.
-                    </p>
-                ) : (
-                    <div className="pb-2">
-                        {variants.map((variant) => (
-                            <div
-                                key={variant.id}
-                                className={`flex items-center justify-between gap-1 px-2 py-1 text-sm transition-colors ${
-                                    selectedVariantId === variant.id
-                                        ? 'bg-muted'
-                                        : 'hover:bg-muted/50'
-                                }`}
-                            >
-                                <button
-                                    type="button"
-                                    data-test={`select-variant-${variant.id}`}
-                                    onClick={() => onSelect(variant.id)}
-                                    className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left"
-                                >
-                                    <Layers className="size-4 shrink-0" />
-                                    <span className="truncate">
-                                        {variant.name}
-                                    </span>
-                                </button>
-
-                                {canWrite && (
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className="size-7"
-                                        aria-label={`${variant.name} umbenennen`}
-                                        onClick={() => onEdit(variant)}
-                                    >
-                                        <Pencil />
-                                    </Button>
-                                )}
-                                {canDelete && (
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className="size-7"
-                                        aria-label={`${variant.name} löschen`}
-                                        onClick={() => onDelete(variant)}
-                                    >
-                                        <Trash2 />
-                                    </Button>
-                                )}
-                            </div>
-                        ))}
-                    </div>
+            <div className={styles.section}>
+                <Caption1>Varianten</Caption1>
+                {can('products.create') && (
+                    <Button
+                        appearance="subtle"
+                        size="small"
+                        icon={<Add20Regular />}
+                        aria-label="Variante anlegen"
+                        data-test="new-variant-button"
+                        onClick={onCreate}
+                    />
                 )}
             </div>
-        </aside>
+
+            {variants.length === 0 ? (
+                <Caption1 className={styles.noVariants}>
+                    Noch keine Varianten.
+                </Caption1>
+            ) : (
+                <div className={styles.list}>
+                    {variants.map((variant) => (
+                        <div
+                            key={variant.id}
+                            className={mergeClasses(
+                                styles.item,
+                                selectedVariantId === variant.id &&
+                                    styles.selected,
+                            )}
+                        >
+                            <Button
+                                appearance="transparent"
+                                className={styles.select}
+                                icon={<Stack20Regular />}
+                                data-test={`select-variant-${variant.id}`}
+                                aria-pressed={selectedVariantId === variant.id}
+                                onClick={() => onSelect(variant.id)}
+                            >
+                                {variant.name}
+                            </Button>
+
+                            {(canWrite || canDelete) && (
+                                <Menu positioning="below-end">
+                                    <MenuTrigger disableButtonEnhancement>
+                                        <Button
+                                            appearance="subtle"
+                                            size="small"
+                                            icon={<MoreHorizontal20Regular />}
+                                            aria-label={`Aktionen für ${variant.name}`}
+                                        />
+                                    </MenuTrigger>
+                                    <MenuPopover>
+                                        <MenuList>
+                                            {canWrite && (
+                                                <MenuItem
+                                                    icon={<Edit20Regular />}
+                                                    onClick={() =>
+                                                        onEdit(variant)
+                                                    }
+                                                >
+                                                    Umbenennen
+                                                </MenuItem>
+                                            )}
+                                            {canDelete && (
+                                                <MenuItem
+                                                    icon={<Delete20Regular />}
+                                                    onClick={() =>
+                                                        onDelete(variant)
+                                                    }
+                                                >
+                                                    Löschen
+                                                </MenuItem>
+                                            )}
+                                        </MenuList>
+                                    </MenuPopover>
+                                </Menu>
+                            )}
+                        </div>
+                    ))}
+                </div>
+            )}
+        </Card>
     );
 }
 
@@ -360,6 +456,7 @@ export function ProductAttributesPanel({
     attributeValues: Record<number, AttributeValue>;
     canWrite: boolean;
 }) {
+    const styles = useStyles();
     // Reine Variantenattribute haben am Basisprodukt keinen Wert; sie erscheinen
     // nur in der Variante. Reiter, die dadurch leer werden, fallen weg.
     const productAttributes = useMemo(
@@ -428,24 +525,24 @@ export function ProductAttributesPanel({
 
     if (attributes.length === 0) {
         return (
-            <p className="rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground">
+            <EmptyState>
                 Dieser Basistyp führt noch keine Attribute. Sie werden unter
                 „Produkt-Basistypen“ zugeordnet.
-            </p>
+            </EmptyState>
         );
     }
 
     if (productAttributes.length === 0) {
         return (
-            <p className="rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground">
+            <EmptyState>
                 Alle Attribute dieses Basistyps werden je Variante gepflegt.
                 Wähle eine Variante, um sie zu bearbeiten.
-            </p>
+            </EmptyState>
         );
     }
 
     return (
-        <div className="flex flex-col gap-5">
+        <Stack gap="l">
             <AttributeTabBar
                 tabs={tabs}
                 activeTab={activeTab}
@@ -470,8 +567,9 @@ export function ProductAttributesPanel({
             )}
 
             {canWrite && (
-                <div className="flex justify-end">
+                <div className={styles.actions}>
                     <Button
+                        appearance="primary"
                         onClick={save}
                         disabled={saving}
                         data-test="save-attributes-button"
@@ -480,7 +578,7 @@ export function ProductAttributesPanel({
                     </Button>
                 </div>
             )}
-        </div>
+        </Stack>
     );
 }
 
@@ -606,6 +704,7 @@ export function VariantAttributesPanel({
     attributeValues: Record<number, AttributeValue>;
     canWrite: boolean;
 }) {
+    const styles = useStyles();
     const tabs = useMemo(
         () => buildAttributeTabs(attributeGroups, attributes),
         [attributeGroups, attributes],
@@ -705,19 +804,19 @@ export function VariantAttributesPanel({
 
     if (attributes.length === 0) {
         return (
-            <p className="rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground">
+            <EmptyState>
                 Dieser Basistyp führt noch keine Attribute. Sie werden unter
                 „Produkt-Basistypen“ zugeordnet.
-            </p>
+            </EmptyState>
         );
     }
 
     return (
-        <div className="flex flex-col gap-5">
-            <p className="text-sm text-muted-foreground">
+        <Stack gap="l">
+            <Body1 className={styles.muted}>
                 Werte der Variante „{variant.name}“. Leere oder geerbte Felder
                 gelten vom Produkt, bis sie überschrieben werden.
-            </p>
+            </Body1>
 
             <AttributeTabBar
                 tabs={tabs}
@@ -746,8 +845,9 @@ export function VariantAttributesPanel({
             )}
 
             {canWrite && (
-                <div className="flex justify-end">
+                <div className={styles.actions}>
                     <Button
+                        appearance="primary"
                         onClick={save}
                         disabled={saving}
                         data-test="save-variant-attributes-button"
@@ -756,7 +856,7 @@ export function VariantAttributesPanel({
                     </Button>
                 </div>
             )}
-        </div>
+        </Stack>
     );
 }
 
@@ -775,9 +875,7 @@ function VariantDialog({
         sku: variant?.sku ?? '',
     });
 
-    const submit = (event: FormEvent) => {
-        event.preventDefault();
-
+    const submit = () => {
         form.submit(
             variant
                 ? ProductVariantController.update({
@@ -793,65 +891,33 @@ function VariantDialog({
     };
 
     return (
-        <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent>
-                <form onSubmit={submit} className="space-y-5">
-                    <DialogHeader>
-                        <DialogTitle>
-                            {variant ? 'Variante umbenennen' : 'Neue Variante'}
-                        </DialogTitle>
-                        <DialogDescription>
-                            Eine Variante hat eigene Attributwerte und erbt die
-                            übrigen vom Produkt.
-                        </DialogDescription>
-                    </DialogHeader>
+        <FormDialog
+            title={variant ? 'Variante umbenennen' : 'Neue Variante'}
+            description="Eine Variante hat eigene Attributwerte und erbt die übrigen vom Produkt."
+            submitLabel={variant ? 'Speichern' : 'Anlegen'}
+            processing={form.processing}
+            submitTest="save-variant-button"
+            onSubmit={submit}
+            onClose={onClose}
+        >
+            <Field label="Name" required validationMessage={form.errors.name}>
+                <Input
+                    id="variant-name"
+                    value={form.data.name}
+                    onChange={(_, data) => form.setData('name', data.value)}
+                    autoComplete="off"
+                />
+            </Field>
 
-                    <div className="grid gap-2">
-                        <Label htmlFor="variant-name">Name</Label>
-                        <Input
-                            id="variant-name"
-                            value={form.data.name}
-                            onChange={(event) =>
-                                form.setData('name', event.target.value)
-                            }
-                            required
-                            autoComplete="off"
-                        />
-                        <InputError message={form.errors.name} />
-                    </div>
-
-                    <div className="grid gap-2">
-                        <Label htmlFor="variant-sku">SKU (optional)</Label>
-                        <Input
-                            id="variant-sku"
-                            value={form.data.sku}
-                            onChange={(event) =>
-                                form.setData('sku', event.target.value)
-                            }
-                            autoComplete="off"
-                        />
-                        <InputError message={form.errors.sku} />
-                    </div>
-
-                    <DialogFooter className="gap-2">
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={onClose}
-                        >
-                            Abbrechen
-                        </Button>
-                        <Button
-                            type="submit"
-                            disabled={form.processing}
-                            data-test="save-variant-button"
-                        >
-                            {variant ? 'Speichern' : 'Anlegen'}
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
+            <Field label="SKU (optional)" validationMessage={form.errors.sku}>
+                <Input
+                    id="variant-sku"
+                    value={form.data.sku}
+                    onChange={(_, data) => form.setData('sku', data.value)}
+                    autoComplete="off"
+                />
+            </Field>
+        </FormDialog>
     );
 }
 
@@ -892,34 +958,17 @@ function DeleteVariantDialog({
     };
 
     return (
-        <Dialog
+        <ConfirmDialog
             open={variant !== null}
-            onOpenChange={(open) => !open && onClose()}
+            title="Variante löschen?"
+            processing={processing}
+            confirmTest="confirm-delete-variant-button"
+            onConfirm={confirm}
+            onClose={onClose}
         >
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Variante löschen?</DialogTitle>
-                    <DialogDescription>
-                        Die Variante „{variant?.name}“ wird mit ihren
-                        Attributwerten gelöscht. Das lässt sich nicht rückgängig
-                        machen.
-                    </DialogDescription>
-                </DialogHeader>
-                <DialogFooter className="gap-2">
-                    <Button variant="secondary" onClick={onClose}>
-                        Abbrechen
-                    </Button>
-                    <Button
-                        variant="destructive"
-                        onClick={confirm}
-                        disabled={processing}
-                        data-test="confirm-delete-variant-button"
-                    >
-                        Löschen
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+            Die Variante „{variant?.name}“ wird mit ihren Attributwerten
+            gelöscht. Das lässt sich nicht rückgängig machen.
+        </ConfirmDialog>
     );
 }
 

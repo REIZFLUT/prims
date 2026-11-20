@@ -1,11 +1,67 @@
-import { Link2, PenLine, RotateCcw } from 'lucide-react';
+import {
+    Badge,
+    Button,
+    Caption1,
+    Label,
+    Tab,
+    TabList,
+    makeStyles,
+    mergeClasses,
+    tokens,
+} from '@fluentui/react-components';
+import {
+    ArrowReset20Regular,
+    Edit16Regular,
+    Link16Regular,
+} from '@fluentui/react-icons';
+import { useId } from 'react';
+import InputError from '@/components/input-error';
 import AttributeField, {
     type AttributeValue,
     type FieldAttribute,
 } from './attribute-field';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+
+const useStyles = makeStyles({
+    tabs: {
+        borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+    },
+    grid: {
+        display: 'grid',
+        gap: `${tokens.spacingVerticalL} ${tokens.spacingHorizontalXL}`,
+        gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+        '@media (max-width: 767px)': {
+            gridTemplateColumns: 'minmax(0, 1fr)',
+        },
+    },
+    wide: { gridColumn: '1 / -1' },
+    row: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: tokens.spacingVerticalXS,
+        minWidth: 0,
+    },
+    head: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: tokens.spacingHorizontalS,
+        minHeight: '24px',
+    },
+    unit: {
+        marginLeft: tokens.spacingHorizontalXS,
+        color: tokens.colorNeutralForeground3,
+        fontWeight: tokens.fontWeightRegular,
+    },
+    muted: { color: tokens.colorNeutralForeground3 },
+    override: { alignSelf: 'flex-start' },
+    empty: {
+        padding: `${tokens.spacingVerticalXXL} ${tokens.spacingHorizontalL}`,
+        border: `${tokens.strokeWidthThin} dashed ${tokens.colorNeutralStroke1}`,
+        borderRadius: tokens.borderRadiusLarge,
+        color: tokens.colorNeutralForeground3,
+        textAlign: 'center',
+    },
+});
 
 /** Eine dem Basistyp zugeordnete Attributgruppe (= ein Reiter). */
 export type AttributeGroup = {
@@ -98,29 +154,28 @@ export function AttributeTabBar({
     activeTab: string | null;
     onChange: (key: string) => void;
 }) {
+    const styles = useStyles();
+
     if (tabs.length === 0) {
         return null;
     }
 
     return (
-        <div className="flex flex-wrap gap-1 border-b">
+        <TabList
+            className={styles.tabs}
+            selectedValue={activeTab ?? undefined}
+            onTabSelect={(_, data) => onChange(String(data.value))}
+        >
             {tabs.map((tab) => (
-                <button
+                <Tab
                     key={tab.key}
-                    type="button"
+                    value={tab.key}
                     data-test={`attribute-tab-${tab.key}`}
-                    onClick={() => onChange(tab.key)}
-                    className={cn(
-                        '-mb-px rounded-t-md border-b-2 px-3 py-2 text-sm font-medium transition-colors',
-                        activeTab === tab.key
-                            ? 'border-primary text-foreground'
-                            : 'border-transparent text-muted-foreground hover:text-foreground',
-                    )}
                 >
                     {tab.label}
-                </button>
+                </Tab>
             ))}
-        </div>
+        </TabList>
     );
 }
 
@@ -156,6 +211,8 @@ export function AttributeFieldRow({
     error,
     cellErrors,
 }: AttributeFieldRowProps) {
+    const styles = useStyles();
+    const id = useId();
     const showInheritance = inherited !== undefined;
     const disabled = !canWrite || inherited === true;
     const field: FieldAttribute = attribute;
@@ -163,34 +220,39 @@ export function AttributeFieldRow({
     return (
         <div
             data-test={`attribute-row-${attribute.key}`}
-            className={attribute.type === 'table' ? 'md:col-span-2' : undefined}
+            className={mergeClasses(
+                styles.row,
+                attribute.type === 'table' && styles.wide,
+            )}
         >
-            <div className="mb-1.5 flex items-center justify-between gap-2">
-                <label className="text-sm font-medium">
+            <div className={styles.head}>
+                <Label htmlFor={id} weight="semibold">
                     {attribute.label}
                     {attribute.unit && (
-                        <span className="ml-1 text-xs font-normal text-muted-foreground">
-                            ({attribute.unit})
-                        </span>
+                        <span className={styles.unit}>({attribute.unit})</span>
                     )}
-                </label>
+                </Label>
 
                 {showInheritance &&
                     (inherited ? (
-                        <Badge variant="secondary" data-test="inherited-badge">
-                            <Link2 />
+                        <Badge
+                            appearance="tint"
+                            color="informative"
+                            icon={<Link16Regular />}
+                            data-test="inherited-badge"
+                        >
                             Geerbt
                         </Badge>
                     ) : (
                         canWrite && (
                             <Button
                                 type="button"
-                                variant="ghost"
-                                size="sm"
+                                appearance="subtle"
+                                size="small"
+                                icon={<ArrowReset20Regular />}
                                 onClick={onReset}
                                 data-test={`reset-${attribute.key}`}
                             >
-                                <RotateCcw />
                                 Zurücksetzen
                             </Button>
                         )
@@ -198,6 +260,7 @@ export function AttributeFieldRow({
             </div>
 
             <AttributeField
+                id={id}
                 attribute={field}
                 value={value}
                 onChange={onChange}
@@ -207,23 +270,23 @@ export function AttributeFieldRow({
             />
 
             {attribute.description && (
-                <p className="mt-1 text-xs text-muted-foreground">
+                <Caption1 className={styles.muted}>
                     {attribute.description}
-                </p>
+                </Caption1>
             )}
 
-            {error && <p className="mt-1 text-sm text-destructive">{error}</p>}
+            <InputError message={error} />
 
             {showInheritance && inherited && canWrite && (
                 <Button
                     type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="mt-1.5 px-0"
+                    appearance="transparent"
+                    size="small"
+                    className={styles.override}
+                    icon={<Edit16Regular />}
                     onClick={onActivateOverride}
                     data-test={`override-${attribute.key}`}
                 >
-                    <PenLine />
                     Überschreiben
                 </Button>
             )}
@@ -264,18 +327,15 @@ export function AttributeGrid({
     cellErrors = {},
     emptyLabel = 'Keine Attribute in diesem Reiter.',
 }: AttributeGridProps) {
+    const styles = useStyles();
     const tab = tabs.find((item) => item.key === activeTab);
 
     if (!tab) {
-        return (
-            <p className="rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground">
-                {emptyLabel}
-            </p>
-        );
+        return <div className={styles.empty}>{emptyLabel}</div>;
     }
 
     return (
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div className={styles.grid}>
             {tab.attributes.map((attribute) => (
                 <AttributeFieldRow
                     key={attribute.id}

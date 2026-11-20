@@ -38,6 +38,7 @@ export function FormDialog({
     children,
     submitLabel,
     processing = false,
+    submitDisabled = false,
     size = 'small',
     submitTest,
     onSubmit,
@@ -49,6 +50,8 @@ export function FormDialog({
     children: ReactNode;
     submitLabel: string;
     processing?: boolean;
+    /** Absenden zusätzlich sperren (z. B. wenn Pflichtangaben fehlen). */
+    submitDisabled?: boolean;
     size?: 'small' | 'medium' | 'large';
     submitTest?: string;
     onSubmit: (event: FormEvent<HTMLFormElement>) => void;
@@ -86,7 +89,7 @@ export function FormDialog({
                             <Button
                                 type="submit"
                                 appearance="primary"
-                                disabled={processing}
+                                disabled={processing || submitDisabled}
                                 data-test={submitTest}
                             >
                                 {submitLabel}
