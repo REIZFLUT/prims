@@ -37,6 +37,12 @@ class ProductAttributeFactory extends Factory
         return $this->state(fn () => ['group_id' => $group->id]);
     }
 
+    /**
+     * Der Attributtyp und — bei `select`, `multiselect` und `table` — dessen
+     * Optionsnutzlast.
+     *
+     * @param  array<array-key, mixed>|null  $options
+     */
     public function ofType(string $type, ?array $options = null): static
     {
         return $this->state(fn () => ['type' => $type, 'options' => $options]);
