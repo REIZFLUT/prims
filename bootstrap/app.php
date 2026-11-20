@@ -22,7 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
             EnsureUserIsActive::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
-            AddLinkHeadersForPreloadedAssets::class,
+            // Begrenzt: Mit allen Assets wird der Link-Header so groß, dass nginx
+            // ihn mit dem Standardpuffer (4 KB) nicht annimmt und 502 liefert.
+            AddLinkHeadersForPreloadedAssets::using(12),
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
