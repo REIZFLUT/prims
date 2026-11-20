@@ -2,15 +2,22 @@ import { usePage } from '@inertiajs/react';
 import { makeStyles, tokens } from '@fluentui/react-components';
 import { useState } from 'react';
 import { AppSidebar } from '@/components/app-sidebar';
-import { AppSidebarHeader } from '@/components/app-sidebar-header';
+import { AppSuiteBar } from '@/components/app-suite-bar';
+import { Breadcrumbs } from '@/components/breadcrumbs';
 import { useIsMobile } from '@/hooks/use-mobile';
 import type { AppLayoutProps } from '@/types';
 
 const useStyles = makeStyles({
     shell: {
         display: 'flex',
+        flexDirection: 'column',
         height: '100vh',
         backgroundColor: tokens.colorNeutralBackground2,
+    },
+    body: {
+        display: 'flex',
+        flexGrow: 1,
+        minHeight: 0,
     },
     main: {
         display: 'flex',
@@ -18,9 +25,14 @@ const useStyles = makeStyles({
         flexGrow: 1,
         minWidth: 0,
         overflowY: 'auto',
-        backgroundColor: tokens.colorNeutralBackground1,
+        backgroundColor: tokens.colorNeutralBackground2,
     },
-    content: { flexGrow: 1, minWidth: 0 },
+    crumbs: {
+        padding: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalXL} 0`,
+        '@media (max-width: 640px)': {
+            padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalM} 0`,
+        },
+    },
 });
 
 /** Zustand der Navigation, wie ihn der Server beim nächsten Laden kennt. */
@@ -53,18 +65,21 @@ export default function AppSidebarLayout({
 
     return (
         <div className={styles.shell}>
-            <AppSidebar
-                open={open}
-                type={isMobile ? 'overlay' : 'inline'}
-                onOpenChange={setOpen}
-            />
-            <div className={styles.main}>
-                <AppSidebarHeader
-                    breadcrumbs={breadcrumbs}
-                    navOpen={open}
-                    onToggleNav={() => setOpen(!open)}
+            <AppSuiteBar navOpen={open} onToggleNav={() => setOpen(!open)} />
+            <div className={styles.body}>
+                <AppSidebar
+                    open={open}
+                    type={isMobile ? 'overlay' : 'inline'}
+                    onOpenChange={setOpen}
                 />
-                <main className={styles.content}>{children}</main>
+                <main className={styles.main}>
+                    {breadcrumbs.length > 1 && (
+                        <div className={styles.crumbs}>
+                            <Breadcrumbs breadcrumbs={breadcrumbs} />
+                        </div>
+                    )}
+                    {children}
+                </main>
             </div>
         </div>
     );

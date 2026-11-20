@@ -13,3 +13,14 @@ html,
 body {
     margin: 0;
 }
+
+/* Abstände setzen die Komponenten selbst (Fluent-Tokens), nicht der Browser. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p {
+    margin: 0;
+}

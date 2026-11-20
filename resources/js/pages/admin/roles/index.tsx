@@ -2,14 +2,11 @@ import { Head, router, useForm } from '@inertiajs/react';
 import {
     Badge,
     Body1,
-    Button,
+    Body1Strong,
     Caption1,
-    Card,
-    CardHeader,
     Checkbox,
     Field,
     Input,
-    Subtitle2,
     Table,
     TableBody,
     TableCell,
@@ -17,12 +14,14 @@ import {
     TableHeaderCell,
     TableRow,
     Textarea,
-    Tooltip,
+    ToolbarButton,
+    ToolbarDivider,
     makeStyles,
     tokens,
 } from '@fluentui/react-components';
 import {
     Add20Regular,
+    ArrowSync20Regular,
     Delete20Regular,
     Edit20Regular,
     People16Regular,
@@ -31,8 +30,12 @@ import {
 import { useState } from 'react';
 import RoleController from '@/actions/App/Http/Controllers/Admin/RoleController';
 import { ConfirmDialog } from '@/components/fluent/confirm-dialog';
-import { FormDialog } from '@/components/fluent/form-dialog';
+import { FormPanel } from '@/components/fluent/form-panel';
+import { CommandBar } from '@/components/fluent/command-bar';
+import { DataList } from '@/components/fluent/data-list';
+import type { DataListColumn } from '@/components/fluent/data-list';
 import { Page, PageHeader } from '@/components/fluent/page';
+import { Surface } from '@/components/fluent/surface';
 import { useTableStyles } from '@/components/fluent/table-styles';
 import InputError from '@/components/input-error';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -60,12 +63,11 @@ type Props = {
 const WRITE_ABILITIES = ['create', 'update', 'delete'];
 
 const useStyles = makeStyles({
-    grid: {
-        display: 'grid',
-        gap: tokens.spacingHorizontalL,
-        gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
+    name: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: tokens.spacingHorizontalS,
     },
-    card: { height: '100%' },
     title: {
         display: 'flex',
         flexWrap: 'wrap',
@@ -73,12 +75,10 @@ const useStyles = makeStyles({
         gap: tokens.spacingHorizontalS,
     },
     muted: { color: tokens.colorNeutralForeground3 },
-    cardActions: { display: 'flex', flexWrap: 'nowrap' },
-    footer: {
-        display: 'flex',
+    count: {
+        display: 'inline-flex',
         alignItems: 'center',
         gap: tokens.spacingHorizontalXS,
-        marginTop: 'auto',
         color: tokens.colorNeutralForeground3,
     },
     matrix: { minWidth: '560px' },
@@ -89,6 +89,8 @@ export default function RolesIndex({ roles, areas, abilities }: Props) {
     const { can, isAdmin } = usePermissions();
     const [editing, setEditing] = useState<ManagedRole | 'new' | null>(null);
     const [deleting, setDeleting] = useState<ManagedRole | null>(null);
+    const [selectedId, setSelectedId] = useState<number | null>(null);
+    const table = useTableStyles();
 
     const summary = (role: ManagedRole) => {
         if (role.full_access) {
@@ -105,6 +107,61 @@ export default function RolesIndex({ roles, areas, abilities }: Props) {
         return parts.length > 0 ? parts.join(' · ') : 'Keine Rechte';
     };
 
+    const selected = roles.find((role) => role.id === selectedId) ?? null;
+    const canEditSelected =
+        selected !== null &&
+        can('roles.update') &&
+        (isAdmin || !selected.full_access);
+    const canDeleteSelected =
+        selected !== null && can('roles.delete') && !selected.is_system;
+
+    const columns: DataListColumn<ManagedRole>[] = [
+        {
+            id: 'name',
+            label: 'Name',
+            width: 240,
+            sortValue: (role) => role.name,
+            render: (role) => (
+                <div className={styles.name}>
+                    {role.full_access && <ShieldCheckmark20Regular />}
+                    <div className={table.stacked}>
+                        <span className={styles.title}>
+                            <Body1Strong>{role.name}</Body1Strong>
+                            {role.is_system && (
+                                <Badge appearance="outline" color="informative">
+                                    System
+                                </Badge>
+                            )}
+                        </span>
+                        {role.description && (
+                            <Caption1 className={styles.muted}>
+                                {role.description}
+                            </Caption1>
+                        )}
+                    </div>
+                </div>
+            ),
+        },
+        {
+            id: 'permissions',
+            label: 'Rechte',
+            width: 360,
+            render: (role) => <Body1>{summary(role)}</Body1>,
+        },
+        {
+            id: 'users',
+            label: 'Benutzer',
+            width: 100,
+            sortValue: (role) => role.users_count,
+            render: (role) => (
+                <Body1 className={styles.count}>
+                    <People16Regular />
+                    {role.users_count}
+                </Body1>
+            ),
+        },
+    ];
+
     return (
         <>
             <Head title="Rollen" />
@@ -113,103 +170,58 @@ export default function RolesIndex({ roles, areas, abilities }: Props) {
                 <PageHeader
                     title="Rollen"
                     description="Rechte je Bereich bündeln und Benutzern zuweisen"
-                    actions={
-                        can('roles.create') && (
-                            <Button
+                />
+
+                <Surface>
+                    <CommandBar>
+                        {can('roles.create') && (
+                            <ToolbarButton
                                 appearance="primary"
                                 icon={<Add20Regular />}
                                 onClick={() => setEditing('new')}
                             >
                                 Rolle anlegen
-                            </Button>
-                        )
-                    }
-                />
-
-                <div className={styles.grid}>
-                    {roles.map((role) => (
-                        <Card
-                            key={role.id}
-                            className={styles.card}
-                            data-test={`role-card-${role.name}`}
+                            </ToolbarButton>
+                        )}
+                        <ToolbarButton
+                            icon={<Edit20Regular />}
+                            disabled={!canEditSelected}
+                            onClick={() => selected && setEditing(selected)}
                         >
-                            <CardHeader
-                                image={
-                                    role.full_access ? (
-                                        <ShieldCheckmark20Regular />
-                                    ) : undefined
-                                }
-                                header={
-                                    <span className={styles.title}>
-                                        <Subtitle2>{role.name}</Subtitle2>
-                                        {role.is_system && (
-                                            <Badge
-                                                appearance="outline"
-                                                color="informative"
-                                            >
-                                                System
-                                            </Badge>
-                                        )}
-                                    </span>
-                                }
-                                description={
-                                    role.description ? (
-                                        <Caption1 className={styles.muted}>
-                                            {role.description}
-                                        </Caption1>
-                                    ) : undefined
-                                }
-                                action={
-                                    <span className={styles.cardActions}>
-                                        {can('roles.update') &&
-                                            (isAdmin || !role.full_access) && (
-                                                <Tooltip
-                                                    content="Bearbeiten"
-                                                    relationship="label"
-                                                >
-                                                    <Button
-                                                        appearance="subtle"
-                                                        icon={<Edit20Regular />}
-                                                        onClick={() =>
-                                                            setEditing(role)
-                                                        }
-                                                        aria-label={`${role.name} bearbeiten`}
-                                                    />
-                                                </Tooltip>
-                                            )}
-                                        {can('roles.delete') &&
-                                            !role.is_system && (
-                                                <Tooltip
-                                                    content="Löschen"
-                                                    relationship="label"
-                                                >
-                                                    <Button
-                                                        appearance="subtle"
-                                                        icon={
-                                                            <Delete20Regular />
-                                                        }
-                                                        onClick={() =>
-                                                            setDeleting(role)
-                                                        }
-                                                        aria-label={`${role.name} löschen`}
-                                                    />
-                                                </Tooltip>
-                                            )}
-                                    </span>
-                                }
-                            />
+                            Bearbeiten
+                        </ToolbarButton>
+                        <ToolbarButton
+                            icon={<Delete20Regular />}
+                            disabled={!canDeleteSelected}
+                            onClick={() => selected && setDeleting(selected)}
+                        >
+                            Löschen
+                        </ToolbarButton>
+                        <ToolbarDivider />
+                        <ToolbarButton
+                            icon={<ArrowSync20Regular />}
+                            onClick={() => router.reload()}
+                        >
+                            Aktualisieren
+                        </ToolbarButton>
+                    </CommandBar>
 
-                            <Body1>{summary(role)}</Body1>
-
-                            <Caption1 className={styles.footer}>
-                                <People16Regular />
-                                {role.users_count === 1
-                                    ? '1 Benutzer'
-                                    : `${role.users_count} Benutzer`}
-                            </Caption1>
-                        </Card>
-                    ))}
-                </div>
+                    <DataList
+                        items={roles}
+                        columns={columns}
+                        getRowId={(role) => role.id}
+                        selectedId={selectedId}
+                        onSelect={setSelectedId}
+                        onOpen={(role) =>
+                            can('roles.update') &&
+                            (isAdmin || !role.full_access) &&
+                            setEditing(role)
+                        }
+                        rowTest={(role) => `role-card-${role.name}`}
+                        emptyText="Noch keine Rollen."
+                        ariaLabel="Rollen"
+                    />
+                </Surface>
             </Page>
 
             {editing !== null && (
@@ -296,8 +308,8 @@ function RoleDialog({
     };
 
     return (
-        <FormDialog
-            size="large"
+        <FormPanel
+            size="medium"
             title={role ? 'Rolle bearbeiten' : 'Rolle anlegen'}
             description={
                 fullAccess
@@ -382,7 +394,7 @@ function RoleDialog({
                 </Table>
             </div>
             <InputError message={form.errors.permissions} />
-        </FormDialog>
+        </FormPanel>
     );
 }
 

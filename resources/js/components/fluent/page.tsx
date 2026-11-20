@@ -25,6 +25,7 @@ const useStyles = makeStyles({
         gap: tokens.spacingVerticalXXS,
         minWidth: 0,
     },
+    title: { margin: 0 },
     description: { color: tokens.colorNeutralForeground3 },
     actions: {
         display: 'flex',
@@ -58,7 +59,9 @@ export function PageHeader({
     return (
         <div className={styles.header}>
             <div className={styles.titles}>
-                <Title3 as="h1">{title}</Title3>
+                <Title3 as="h1" className={styles.title}>
+                    {title}
+                </Title3>
                 {meta}
                 {description && (
                     <Body1 className={styles.description}>{description}</Body1>

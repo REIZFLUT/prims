@@ -12,12 +12,15 @@ import {
     MenuList,
     MenuPopover,
     MenuTrigger,
+    ToolbarButton,
+    ToolbarDivider,
     makeStyles,
     mergeClasses,
     tokens,
 } from '@fluentui/react-components';
 import {
     Add20Regular,
+    ArrowLeft20Regular,
     Box20Regular,
     Delete20Regular,
     Edit20Regular,
@@ -30,9 +33,11 @@ import ProductVariantController from '@/actions/App/Http/Controllers/ProductVari
 import AlertError from '@/components/alert-error';
 import { ConfirmDialog } from '@/components/fluent/confirm-dialog';
 import { EmptyState } from '@/components/fluent/empty-state';
-import { FormDialog } from '@/components/fluent/form-dialog';
+import { FormPanel } from '@/components/fluent/form-panel';
+import { CommandBar } from '@/components/fluent/command-bar';
 import { Page, PageHeader } from '@/components/fluent/page';
 import { Stack } from '@/components/fluent/stack';
+import { Surface } from '@/components/fluent/surface';
 import type { AttributeValue } from '@/components/products/attribute-field';
 import {
     AttributeGrid,
@@ -41,6 +46,11 @@ import {
     type AttributeGroup,
     type ProductAttribute,
 } from '@/components/products/attribute-tabs';
+import {
+    DeleteProductDialog,
+    ProductDialog,
+} from '@/components/products/product-dialogs';
+import type { ProductTypeSummary } from '@/components/products/product-dialogs';
 import { usePermissions } from '@/hooks/use-permissions';
 import { toast } from '@/lib/toast';
 import { index } from '@/routes/products';
@@ -116,12 +126,6 @@ const useStyles = makeStyles({
     actions: { display: 'flex', justifyContent: 'flex-end' },
 });
 
-type ProductTypeSummary = {
-    id: number;
-    key: string;
-    label: string;
-};
-
 type ProductHeader = {
     id: number;
     product_type_id: number;
@@ -153,6 +157,7 @@ type Variant = {
 
 type Props = {
     product: ProductHeader;
+    productTypes: ProductTypeSummary[];
     attributeGroups: AttributeGroup[];
     attributes: ProductAttribute[];
     attributeValues: Record<number, AttributeValue>;
@@ -162,6 +167,7 @@ type Props = {
 
 export default function ProductShow({
     product,
+    productTypes,
     attributeGroups,
     attributes,
     attributeValues,
@@ -180,6 +186,8 @@ export default function ProductShow({
     const [deletingVariant, setDeletingVariant] = useState<Variant | null>(
         null,
     );
+    const [editingProduct, setEditingProduct] = useState(false);
+    const [deletingProduct, setDeletingProduct] = useState(false);
 
     const selectedVariant =
         selectedVariantId === null
@@ -213,6 +221,44 @@ export default function ProductShow({
                     }
                     description={product.description ?? undefined}
                 />
+
+                <Surface>
+                    <CommandBar divided={false}>
+                        {can('products.create') && (
+                            <ToolbarButton
+                                appearance="primary"
+                                icon={<Add20Regular />}
+                                onClick={() => setVariantDialog('new')}
+                            >
+                                Neue Variante
+                            </ToolbarButton>
+                        )}
+                        {canWrite && (
+                            <ToolbarButton
+                                icon={<Edit20Regular />}
+                                onClick={() => setEditingProduct(true)}
+                                data-test="edit-product-button"
+                            >
+                                Produkt bearbeiten
+                            </ToolbarButton>
+                        )}
+                        {can('products.delete') && (
+                            <ToolbarButton
+                                icon={<Delete20Regular />}
+                                onClick={() => setDeletingProduct(true)}
+                            >
+                                Produkt löschen
+                            </ToolbarButton>
+                        )}
+                        <ToolbarDivider />
+                        <ToolbarButton
+                            icon={<ArrowLeft20Regular />}
+                            onClick={() => router.visit(index.url())}
+                        >
+                            Zur Liste
+                        </ToolbarButton>
+                    </CommandBar>
+                </Surface>
 
                 <div className={styles.body}>
                     <VariantSelector
@@ -260,6 +306,20 @@ export default function ProductShow({
                 product={product}
                 variant={deletingVariant}
                 onClose={() => setDeletingVariant(null)}
+            />
+
+            {editingProduct && (
+                <ProductDialog
+                    product={product}
+                    productTypes={productTypes}
+                    defaultTypeId={null}
+                    onClose={() => setEditingProduct(false)}
+                />
+            )}
+
+            <DeleteProductDialog
+                product={deletingProduct ? product : null}
+                onClose={() => setDeletingProduct(false)}
             />
         </>
     );
@@ -891,7 +951,7 @@ function VariantDialog({
     };
 
     return (
-        <FormDialog
+        <FormPanel
             title={variant ? 'Variante umbenennen' : 'Neue Variante'}
             description="Eine Variante hat eigene Attributwerte und erbt die übrigen vom Produkt."
             submitLabel={variant ? 'Speichern' : 'Anlegen'}
@@ -917,7 +977,7 @@ function VariantDialog({
                     autoComplete="off"
                 />
             </Field>
-        </FormDialog>
+        </FormPanel>
     );
 }
 

@@ -15,6 +15,7 @@ const useStyles = makeStyles({
         margin: 0,
     },
     large: { marginBottom: tokens.spacingVerticalXL },
+    title: { margin: 0 },
     description: { color: tokens.colorNeutralForeground3 },
 });
 
@@ -37,9 +38,13 @@ export default function Heading({
             )}
         >
             {variant === 'small' ? (
-                <Subtitle2 as="h2">{title}</Subtitle2>
+                <Subtitle2 as="h2" className={styles.title}>
+                    {title}
+                </Subtitle2>
             ) : (
-                <Title3 as="h2">{title}</Title3>
+                <Title3 as="h2" className={styles.title}>
+                    {title}
+                </Title3>
             )}
             {description && (
                 <Body1 className={styles.description}>{description}</Body1>

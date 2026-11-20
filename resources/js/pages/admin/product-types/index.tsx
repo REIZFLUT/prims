@@ -1,31 +1,34 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import {
-    Badge,
     Body1,
-    Button,
+    Body1Strong,
     Caption1,
-    Card,
-    CardHeader,
     Checkbox,
     Field,
     Input,
-    Subtitle2,
     Textarea,
-    Tooltip,
+    ToolbarButton,
+    ToolbarDivider,
     makeStyles,
     tokens,
 } from '@fluentui/react-components';
 import {
     Add20Regular,
+    ArrowSync20Regular,
     Delete20Regular,
     Edit20Regular,
+    TextBulletListTree20Regular,
 } from '@fluentui/react-icons';
 import { useEffect, useState } from 'react';
 import ProductTypeController from '@/actions/App/Http/Controllers/Admin/ProductTypeController';
 import { ConfirmDialog } from '@/components/fluent/confirm-dialog';
-import { EmptyState } from '@/components/fluent/empty-state';
-import { FormDialog } from '@/components/fluent/form-dialog';
+import { FormPanel } from '@/components/fluent/form-panel';
+import { CommandBar } from '@/components/fluent/command-bar';
+import { DataList } from '@/components/fluent/data-list';
+import type { DataListColumn } from '@/components/fluent/data-list';
 import { Page, PageHeader } from '@/components/fluent/page';
+import { Surface } from '@/components/fluent/surface';
+import { useTableStyles } from '@/components/fluent/table-styles';
 import TextLink from '@/components/text-link';
 import { usePermissions } from '@/hooks/use-permissions';
 import { slugify } from '@/lib/slug';
@@ -68,13 +71,10 @@ type Props = {
 };
 
 const useStyles = makeStyles({
-    grid: {
-        display: 'grid',
-        gap: tokens.spacingHorizontalL,
-        gridTemplateColumns: 'repeat(auto-fill, minmax(420px, 1fr))',
-        '@media (max-width: 640px)': {
-            gridTemplateColumns: 'minmax(0, 1fr)',
-        },
+    key: {
+        fontFamily: tokens.fontFamilyMonospace,
+        fontSize: tokens.fontSizeBase200,
+        color: tokens.colorNeutralForeground3,
     },
     title: {
         display: 'flex',
@@ -88,10 +88,6 @@ const useStyles = makeStyles({
         display: 'flex',
         flexDirection: 'column',
         gap: tokens.spacingVerticalM,
-        padding: tokens.spacingHorizontalM,
-        borderRadius: tokens.borderRadiusMedium,
-        border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-        backgroundColor: tokens.colorNeutralBackground2,
     },
     group: { display: 'flex', flexDirection: 'column' },
     nested: {
@@ -120,9 +116,64 @@ export default function ProductTypesIndex({
     attributes,
 }: Props) {
     const styles = useStyles();
+    const table = useTableStyles();
     const { can } = usePermissions();
+    const [selectedId, setSelectedId] = useState<number | null>(null);
     const [editing, setEditing] = useState<ManagedType | 'new' | null>(null);
+    const [assigning, setAssigning] = useState<number | null>(null);
     const [deleting, setDeleting] = useState<ManagedType | null>(null);
+
+    const selected = types.find((type) => type.id === selectedId) ?? null;
+    // Nach dem Speichern kommen neue Props; das Panel liest den Typ deshalb
+    // immer frisch aus der Liste.
+    const assigningType = types.find((type) => type.id === assigning) ?? null;
+
+    const columns: DataListColumn<ManagedType>[] = [
+        {
+            id: 'label',
+            label: 'Basistyp',
+            width: 240,
+            sortValue: (type) => type.label,
+            render: (type) => (
+                <div className={table.stacked}>
+                    <Body1Strong>{type.label}</Body1Strong>
+                    {type.description && (
+                        <Caption1 className={styles.muted}>
+                            {type.description}
+                        </Caption1>
+                    )}
+                </div>
+            ),
+        },
+        {
+            id: 'key',
+            label: 'Schlüssel',
+            width: 140,
+            sortValue: (type) => type.key,
+            render: (type) => <code className={styles.key}>{type.key}</code>,
+        },
+        {
+            id: 'groups',
+            label: 'Gruppen',
+            width: 90,
+            sortValue: (type) => type.group_ids.length,
+            render: (type) => type.group_ids.length,
+        },
+        {
+            id: 'attributes',
+            label: 'Attribute',
+            width: 90,
+            sortValue: (type) => type.attribute_ids.length,
+            render: (type) => type.attribute_ids.length,
+        },
+        {
+            id: 'products',
+            label: 'Produkte',
+            width: 90,
+            sortValue: (type) => type.products_count,
+            render: (type) => type.products_count,
+        },
+    ];
 
     return (
         <>
@@ -132,43 +183,89 @@ export default function ProductTypesIndex({
                 <PageHeader
                     title="Produkt-Basistypen"
                     description="Je Typ festlegen, welche Gruppen und Attribute seine Produkte haben"
-                    actions={
-                        can('product_definitions.create') && (
-                            <Button
+                />
+
+                <Surface>
+                    <CommandBar>
+                        {can('product_definitions.create') && (
+                            <ToolbarButton
                                 appearance="primary"
                                 icon={<Add20Regular />}
                                 onClick={() => setEditing('new')}
                             >
                                 Basistyp anlegen
-                            </Button>
-                        )
-                    }
-                />
+                            </ToolbarButton>
+                        )}
+                        <ToolbarButton
+                            icon={<TextBulletListTree20Regular />}
+                            disabled={selected === null}
+                            onClick={() =>
+                                selected && setAssigning(selected.id)
+                            }
+                            data-test="edit-assignments-button"
+                        >
+                            Zuordnung
+                        </ToolbarButton>
+                        <ToolbarButton
+                            icon={<Edit20Regular />}
+                            disabled={
+                                selected === null ||
+                                !can('product_definitions.update')
+                            }
+                            onClick={() => selected && setEditing(selected)}
+                        >
+                            Bearbeiten
+                        </ToolbarButton>
+                        <ToolbarButton
+                            icon={<Delete20Regular />}
+                            disabled={
+                                selected === null ||
+                                !can('product_definitions.delete')
+                            }
+                            onClick={() => selected && setDeleting(selected)}
+                        >
+                            Löschen
+                        </ToolbarButton>
+                        <ToolbarDivider />
+                        <ToolbarButton
+                            icon={<ArrowSync20Regular />}
+                            onClick={() => router.reload()}
+                        >
+                            Aktualisieren
+                        </ToolbarButton>
+                    </CommandBar>
 
-                {types.length === 0 && (
-                    <EmptyState>
-                        Noch keine Basistypen. Attribute lassen sich auf der
-                        Seite{' '}
-                        <TextLink href={attributesIndex()}>
-                            Produkt-Attribute
-                        </TextLink>{' '}
-                        pflegen.
-                    </EmptyState>
-                )}
-
-                <div className={styles.grid}>
-                    {types.map((type) => (
-                        <TypeCard
-                            key={type.id}
-                            type={type}
-                            groups={groups}
-                            attributes={attributes}
-                            onEdit={() => setEditing(type)}
-                            onDelete={() => setDeleting(type)}
-                        />
-                    ))}
-                </div>
+                    <DataList
+                        items={types}
+                        columns={columns}
+                        getRowId={(type) => type.id}
+                        selectedId={selectedId}
+                        onSelect={setSelectedId}
+                        onOpen={(type) => setAssigning(type.id)}
+                        rowTest={(type) => `type-card-${type.key}`}
+                        emptyText={
+                            <>
+                                Noch keine Basistypen. Attribute lassen sich auf
+                                der Seite{' '}
+                                <TextLink href={attributesIndex()}>
+                                    Produkt-Attribute
+                                </TextLink>{' '}
+                                pflegen.
+                            </>
+                        }
+                        ariaLabel="Produkt-Basistypen"
+                    />
+                </Surface>
             </Page>
+
+            {assigningType !== null && (
+                <AssignmentPanel
+                    type={assigningType}
+                    groups={groups}
+                    attributes={attributes}
+                    onClose={() => setAssigning(null)}
+                />
+            )}
 
             {editing !== null && (
                 <TypeDialog
@@ -185,18 +282,16 @@ export default function ProductTypesIndex({
     );
 }
 
-function TypeCard({
+function AssignmentPanel({
     type,
     groups,
     attributes,
-    onEdit,
-    onDelete,
+    onClose,
 }: {
     type: ManagedType;
     groups: AttributeGroup[];
     attributes: Attribute[];
-    onEdit: () => void;
-    onDelete: () => void;
+    onClose: () => void;
 }) {
     const styles = useStyles();
     const { can } = usePermissions();
@@ -245,6 +340,7 @@ function TypeCard({
             { group_ids: groupIds, attribute_ids: attributeIds },
             {
                 preserveScroll: true,
+                onSuccess: () => onClose(),
                 onError: (errors) =>
                     toast.error(
                         Object.values(errors)[0] ?? 'Speichern fehlgeschlagen.',
@@ -254,53 +350,17 @@ function TypeCard({
     };
 
     return (
-        <Card data-test={`type-card-${type.key}`}>
-            <CardHeader
-                header={
-                    <span className={styles.title}>
-                        <Subtitle2>{type.label}</Subtitle2>
-                        <Badge appearance="outline" color="informative">
-                            {type.key}
-                        </Badge>
-                    </span>
-                }
-                description={
-                    <Caption1 className={styles.muted}>
-                        {type.description ? `${type.description} · ` : ''}
-                        {type.products_count === 1
-                            ? '1 Produkt'
-                            : `${type.products_count} Produkte`}
-                    </Caption1>
-                }
-                action={
-                    <span className={styles.cardActions}>
-                        {can('product_definitions.update') && (
-                            <Tooltip content="Bearbeiten" relationship="label">
-                                <Button
-                                    appearance="subtle"
-                                    icon={<Edit20Regular />}
-                                    onClick={onEdit}
-                                    aria-label={`${type.label} bearbeiten`}
-                                />
-                            </Tooltip>
-                        )}
-                        {can('product_definitions.delete') && (
-                            <Tooltip content="Löschen" relationship="label">
-                                <Button
-                                    appearance="subtle"
-                                    icon={<Delete20Regular />}
-                                    onClick={onDelete}
-                                    aria-label={`${type.label} löschen`}
-                                />
-                            </Tooltip>
-                        )}
-                    </span>
-                }
-            />
-
+        <FormPanel
+            size="medium"
+            title={`Zuordnung: ${type.label}`}
+            description="Gruppen sind die Reiter der Produktmaske; darin werden die Attribute einzeln gewählt. Attribute ohne Gruppe stehen unter „Allgemein“."
+            submitLabel="Zuordnungen speichern"
+            submitDisabled={!editable || !dirty}
+            submitTest={`save-assignments-${type.key}`}
+            onSubmit={save}
+            onClose={onClose}
+        >
             <div className={styles.assignments}>
-                <Caption1 className={styles.muted}>Zuordnung</Caption1>
-
                 {groups.length === 0 && loose.length === 0 && (
                     <Body1 className={styles.muted}>
                         Es gibt noch keine Gruppen oder Attribute.
@@ -386,27 +446,8 @@ function TypeCard({
                         </div>
                     </div>
                 )}
-
-                {editable && (
-                    <div className={styles.save}>
-                        <Button
-                            appearance="primary"
-                            size="small"
-                            onClick={save}
-                            disabled={!dirty}
-                            data-test={`save-assignments-${type.key}`}
-                        >
-                            Zuordnungen speichern
-                        </Button>
-                        {dirty && (
-                            <Caption1 className={styles.muted}>
-                                Noch nicht gespeichert
-                            </Caption1>
-                        )}
-                    </div>
-                )}
             </div>
-        </Card>
+        </FormPanel>
     );
 }
 
@@ -444,7 +485,7 @@ function TypeDialog({
     };
 
     return (
-        <FormDialog
+        <FormPanel
             title={type ? 'Basistyp bearbeiten' : 'Basistyp anlegen'}
             description="Der Basistyp bestimmt, welche Gruppen und Attribute ein Produkt hat."
             submitLabel={type ? 'Speichern' : 'Anlegen'}
@@ -496,7 +537,7 @@ function TypeDialog({
                     resize="vertical"
                 />
             </Field>
-        </FormDialog>
+        </FormPanel>
     );
 }
 

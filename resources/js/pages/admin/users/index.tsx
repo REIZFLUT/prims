@@ -3,42 +3,36 @@ import {
     Badge,
     Body1,
     Body1Strong,
-    Button,
     Caption1,
     Checkbox,
     Dropdown,
     Field,
     Input,
-    Menu,
-    MenuDivider,
-    MenuItem,
-    MenuList,
-    MenuPopover,
-    MenuTrigger,
+    Link,
     Option,
-    Table,
-    TableBody,
-    TableCell,
-    TableHeader,
-    TableHeaderCell,
-    TableRow,
+    SearchBox,
+    ToolbarButton,
+    ToolbarDivider,
     makeStyles,
     tokens,
 } from '@fluentui/react-components';
 import {
     Add20Regular,
+    ArrowSync20Regular,
     Delete20Regular,
     Edit20Regular,
     Key20Regular,
-    MoreHorizontal20Regular,
-    Search20Regular,
     ShieldCheckmark16Regular,
 } from '@fluentui/react-icons';
 import { useMemo, useState } from 'react';
 import UserController from '@/actions/App/Http/Controllers/Admin/UserController';
 import { ConfirmDialog } from '@/components/fluent/confirm-dialog';
-import { FormDialog } from '@/components/fluent/form-dialog';
+import { FormPanel } from '@/components/fluent/form-panel';
+import { CommandBar } from '@/components/fluent/command-bar';
+import { DataList } from '@/components/fluent/data-list';
+import type { DataListColumn } from '@/components/fluent/data-list';
 import { Page, PageHeader } from '@/components/fluent/page';
+import { Surface } from '@/components/fluent/surface';
 import { useTableStyles } from '@/components/fluent/table-styles';
 import PasswordInput from '@/components/password-input';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -70,7 +64,8 @@ type Props = {
 };
 
 const useStyles = makeStyles({
-    search: { maxWidth: '360px', width: '100%' },
+    search: { width: '240px' },
+    nameLink: { fontWeight: 'inherit' },
     muted: { color: tokens.colorNeutralForeground3 },
     self: {
         marginLeft: tokens.spacingHorizontalS,
@@ -90,6 +85,7 @@ export default function UsersIndex({ users, roles, defaultRoleId }: Props) {
     const [search, setSearch] = useState('');
     const [editing, setEditing] = useState<ManagedUser | 'new' | null>(null);
     const [deleting, setDeleting] = useState<ManagedUser | null>(null);
+    const [selectedId, setSelectedId] = useState<number | null>(null);
 
     const filtered = useMemo(() => {
         const term = search.trim().toLowerCase();
@@ -120,6 +116,96 @@ export default function UsersIndex({ users, roles, defaultRoleId }: Props) {
         );
     };
 
+    const selected = users.find((user) => user.id === selectedId) ?? null;
+    const canEditSelected =
+        selected !== null && can('users.update') && mayManage(selected);
+    const canDeleteSelected =
+        selected !== null &&
+        can('users.delete') &&
+        mayManage(selected) &&
+        selected.id !== auth.user.id;
+
+    const columns: DataListColumn<ManagedUser>[] = [
+        {
+            id: 'name',
+            label: 'Name',
+            width: 260,
+            sortValue: (user) => user.name,
+            render: (user) => (
+                <div className={table.stacked}>
+                    <Body1Strong>
+                        {mayManage(user) && can('users.update') ? (
+                            <Link
+                                className={styles.nameLink}
+                                onClick={(event) => {
+                                    event.stopPropagation();
+                                    setEditing(user);
+                                }}
+                            >
+                                {user.name}
+                            </Link>
+                        ) : (
+                            user.name
+                        )}
+                        {user.id === auth.user.id && (
+                            <Caption1 className={styles.self}>(du)</Caption1>
+                        )}
+                    </Body1Strong>
+                    <Caption1 className={styles.muted}>{user.email}</Caption1>
+                </div>
+            ),
+        },
+        {
+            id: 'role',
+            label: 'Rolle',
+            width: 180,
+            sortValue: (user) => user.role?.name ?? '',
+            render: (user) =>
+                user.role ? (
+                    <Badge
+                        appearance={user.role.full_access ? 'filled' : 'tint'}
+                        color={user.role.full_access ? 'brand' : 'informative'}
+                        icon={
+                            user.role.full_access ? (
+                                <ShieldCheckmark16Regular />
+                            ) : undefined
+                        }
+                    >
+                        {user.role.name}
+                    </Badge>
+                ) : (
+                    <Body1 className={styles.muted}>Keine Rolle</Body1>
+                ),
+        },
+        {
+            id: 'status',
+            label: 'Status',
+            width: 120,
+            sortValue: (user) => (user.is_active ? 0 : 1),
+            render: (user) =>
+                user.is_active ? (
+                    <Badge appearance="tint" color="success">
+                        Aktiv
+                    </Badge>
+                ) : (
+                    <Badge appearance="tint" color="danger">
+                        Deaktiviert
+                    </Badge>
+                ),
+        },
+        {
+            id: 'tfa',
+            label: '2FA',
+            width: 80,
+            sortValue: (user) => (user.two_factor_enabled ? 0 : 1),
+            render: (user) => (
+                <Body1 className={styles.muted}>
+                    {user.two_factor_enabled ? 'Aktiv' : '–'}
+                </Body1>
+            ),
+        },
+    ];
+
     return (
         <>
             <Head title="Benutzer" />
@@ -128,207 +214,79 @@ export default function UsersIndex({ users, roles, defaultRoleId }: Props) {
                 <PageHeader
                     title="Benutzer"
                     description="Konten anlegen, Rollen zuweisen und Zugänge sperren"
-                    actions={
-                        can('users.create') && (
-                            <Button
+                />
+
+                <Surface>
+                    <CommandBar
+                        end={
+                            <SearchBox
+                                className={styles.search}
+                                value={search}
+                                onChange={(_, data) => setSearch(data.value)}
+                                placeholder="Suchen"
+                                aria-label="Benutzer suchen"
+                            />
+                        }
+                    >
+                        {can('users.create') && (
+                            <ToolbarButton
                                 appearance="primary"
                                 icon={<Add20Regular />}
                                 onClick={() => setEditing('new')}
+                                data-test="new-user-button"
                             >
                                 Benutzer anlegen
-                            </Button>
-                        )
-                    }
-                />
+                            </ToolbarButton>
+                        )}
+                        <ToolbarButton
+                            icon={<Edit20Regular />}
+                            disabled={!canEditSelected}
+                            onClick={() => selected && setEditing(selected)}
+                        >
+                            Bearbeiten
+                        </ToolbarButton>
+                        <ToolbarButton
+                            icon={<Key20Regular />}
+                            disabled={!canEditSelected}
+                            onClick={() =>
+                                selected && sendPasswordLink(selected)
+                            }
+                        >
+                            Link zum Passwort-Setzen
+                        </ToolbarButton>
+                        <ToolbarButton
+                            icon={<Delete20Regular />}
+                            disabled={!canDeleteSelected}
+                            onClick={() => selected && setDeleting(selected)}
+                            data-test="delete-user-button"
+                        >
+                            Löschen
+                        </ToolbarButton>
+                        <ToolbarDivider />
+                        <ToolbarButton
+                            icon={<ArrowSync20Regular />}
+                            onClick={() => router.reload()}
+                        >
+                            Aktualisieren
+                        </ToolbarButton>
+                    </CommandBar>
 
-                <Input
-                    className={styles.search}
-                    value={search}
-                    onChange={(_, data) => setSearch(data.value)}
-                    placeholder="Name, E-Mail oder Rolle suchen"
-                    aria-label="Benutzer suchen"
-                    contentBefore={<Search20Regular />}
-                />
-
-                <div className={table.wrap}>
-                    <Table aria-label="Benutzer" className={table.table}>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHeaderCell>Name</TableHeaderCell>
-                                <TableHeaderCell>Rolle</TableHeaderCell>
-                                <TableHeaderCell>Status</TableHeaderCell>
-                                <TableHeaderCell>2FA</TableHeaderCell>
-                                <TableHeaderCell
-                                    className={table.actionsCell}
-                                    aria-label="Aktionen"
-                                />
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {filtered.map((user) => (
-                                <TableRow
-                                    key={user.id}
-                                    data-test={`user-row-${user.email}`}
-                                >
-                                    <TableCell>
-                                        <div className={table.stacked}>
-                                            <Body1Strong>
-                                                {user.name}
-                                                {user.id === auth.user.id && (
-                                                    <Caption1
-                                                        className={styles.self}
-                                                    >
-                                                        (du)
-                                                    </Caption1>
-                                                )}
-                                            </Body1Strong>
-                                            <Caption1 className={styles.muted}>
-                                                {user.email}
-                                            </Caption1>
-                                        </div>
-                                    </TableCell>
-                                    <TableCell>
-                                        {user.role ? (
-                                            <Badge
-                                                appearance={
-                                                    user.role.full_access
-                                                        ? 'filled'
-                                                        : 'tint'
-                                                }
-                                                color={
-                                                    user.role.full_access
-                                                        ? 'brand'
-                                                        : 'informative'
-                                                }
-                                                icon={
-                                                    user.role.full_access ? (
-                                                        <ShieldCheckmark16Regular />
-                                                    ) : undefined
-                                                }
-                                            >
-                                                {user.role.name}
-                                            </Badge>
-                                        ) : (
-                                            <Body1 className={styles.muted}>
-                                                Keine Rolle
-                                            </Body1>
-                                        )}
-                                    </TableCell>
-                                    <TableCell>
-                                        {user.is_active ? (
-                                            <Badge
-                                                appearance="tint"
-                                                color="success"
-                                            >
-                                                Aktiv
-                                            </Badge>
-                                        ) : (
-                                            <Badge
-                                                appearance="tint"
-                                                color="danger"
-                                            >
-                                                Deaktiviert
-                                            </Badge>
-                                        )}
-                                    </TableCell>
-                                    <TableCell className={styles.muted}>
-                                        {user.two_factor_enabled
-                                            ? 'Aktiv'
-                                            : '–'}
-                                    </TableCell>
-                                    <TableCell className={table.actionsCell}>
-                                        {mayManage(user) &&
-                                            (can('users.update') ||
-                                                can('users.delete')) && (
-                                                <Menu positioning="below-end">
-                                                    <MenuTrigger
-                                                        disableButtonEnhancement
-                                                    >
-                                                        <Button
-                                                            appearance="subtle"
-                                                            icon={
-                                                                <MoreHorizontal20Regular />
-                                                            }
-                                                            aria-label={`Aktionen für ${user.name}`}
-                                                        />
-                                                    </MenuTrigger>
-                                                    <MenuPopover>
-                                                        <MenuList>
-                                                            {can(
-                                                                'users.update',
-                                                            ) && (
-                                                                <>
-                                                                    <MenuItem
-                                                                        icon={
-                                                                            <Edit20Regular />
-                                                                        }
-                                                                        onClick={() =>
-                                                                            setEditing(
-                                                                                user,
-                                                                            )
-                                                                        }
-                                                                    >
-                                                                        Bearbeiten
-                                                                    </MenuItem>
-                                                                    <MenuItem
-                                                                        icon={
-                                                                            <Key20Regular />
-                                                                        }
-                                                                        onClick={() =>
-                                                                            sendPasswordLink(
-                                                                                user,
-                                                                            )
-                                                                        }
-                                                                    >
-                                                                        Link zum
-                                                                        Passwort-Setzen
-                                                                        senden
-                                                                    </MenuItem>
-                                                                </>
-                                                            )}
-                                                            {can(
-                                                                'users.delete',
-                                                            ) &&
-                                                                user.id !==
-                                                                    auth.user
-                                                                        .id && (
-                                                                    <>
-                                                                        <MenuDivider />
-                                                                        <MenuItem
-                                                                            icon={
-                                                                                <Delete20Regular />
-                                                                            }
-                                                                            onClick={() =>
-                                                                                setDeleting(
-                                                                                    user,
-                                                                                )
-                                                                            }
-                                                                        >
-                                                                            Löschen
-                                                                        </MenuItem>
-                                                                    </>
-                                                                )}
-                                                        </MenuList>
-                                                    </MenuPopover>
-                                                </Menu>
-                                            )}
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-
-                            {filtered.length === 0 && (
-                                <TableRow>
-                                    <TableCell
-                                        colSpan={5}
-                                        className={table.empty}
-                                    >
-                                        Keine Benutzer gefunden.
-                                    </TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                </div>
+                    <DataList
+                        items={filtered}
+                        columns={columns}
+                        getRowId={(user) => user.id}
+                        selectedId={selectedId}
+                        onSelect={setSelectedId}
+                        onOpen={(user) =>
+                            mayManage(user) &&
+                            can('users.update') &&
+                            setEditing(user)
+                        }
+                        rowTest={(user) => `user-row-${user.email}`}
+                        emptyText="Keine Benutzer gefunden."
+                        ariaLabel="Benutzer"
+                    />
+                </Surface>
             </Page>
 
             {editing !== null && (
@@ -391,7 +349,7 @@ function UserDialog({
     };
 
     return (
-        <FormDialog
+        <FormPanel
             title={user ? 'Benutzer bearbeiten' : 'Benutzer anlegen'}
             description={
                 user
@@ -488,7 +446,7 @@ function UserDialog({
                     />
                 </Field>
             )}
-        </FormDialog>
+        </FormPanel>
     );
 }
 

@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { Tab, TabList, makeStyles, tokens } from '@fluentui/react-components';
 import type { PropsWithChildren } from 'react';
 import { Page, PageHeader } from '@/components/fluent/page';
+import { Surface } from '@/components/fluent/surface';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { toUrl } from '@/lib/utils';
@@ -25,12 +26,11 @@ const useStyles = makeStyles({
         },
     },
     nav: { flexShrink: 0, minWidth: '180px' },
+    surface: { flexGrow: 1, maxWidth: '760px' },
     content: {
         display: 'flex',
         flexDirection: 'column',
         gap: tokens.spacingVerticalXXXL,
-        flexGrow: 1,
-        maxWidth: '640px',
         minWidth: 0,
     },
 });
@@ -64,7 +64,9 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                     ))}
                 </TabList>
 
-                <section className={styles.content}>{children}</section>
+                <Surface padded className={styles.surface}>
+                    <section className={styles.content}>{children}</section>
+                </Surface>
             </div>
         </Page>
     );

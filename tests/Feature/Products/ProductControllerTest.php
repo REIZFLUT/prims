@@ -169,6 +169,11 @@ class ProductControllerTest extends TestCase
         $this->assertSame(['a', 'b'], $props['attributes'][0]['options']);
         $this->assertSame('select', $props['attributes'][0]['type']);
         $this->assertArrayHasKey('table', $props['attributeTypes']);
+        // Für „Produkt bearbeiten“ in der Maske: alle Basistypen zur Auswahl.
+        $this->assertEqualsCanonicalizing(
+            [$typeA->id, $typeB->id],
+            array_column($props['productTypes'], 'id'),
+        );
     }
 
     public function test_product_show_resolves_inherited_and_overridden_variant_values(): void

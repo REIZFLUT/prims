@@ -29,7 +29,7 @@ import type { DragEvent, ReactNode } from 'react';
 import ProductAttributeController from '@/actions/App/Http/Controllers/Admin/ProductAttributeController';
 import ProductAttributeGroupController from '@/actions/App/Http/Controllers/Admin/ProductAttributeGroupController';
 import { ConfirmDialog } from '@/components/fluent/confirm-dialog';
-import { FormDialog } from '@/components/fluent/form-dialog';
+import { FormPanel } from '@/components/fluent/form-panel';
 import { Page, PageHeader } from '@/components/fluent/page';
 import InputError from '@/components/input-error';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -630,7 +630,7 @@ function GroupDialog({
     };
 
     return (
-        <FormDialog
+        <FormPanel
             title={
                 group ? 'Attributgruppe bearbeiten' : 'Attributgruppe anlegen'
             }
@@ -669,7 +669,7 @@ function GroupDialog({
                     autoComplete="off"
                 />
             </Field>
-        </FormDialog>
+        </FormPanel>
     );
 }
 
@@ -870,8 +870,8 @@ function AttributeDialog({
                   ?.label ?? '');
 
     return (
-        <FormDialog
-            size="large"
+        <FormPanel
+            size="medium"
             title={attribute ? 'Attribut bearbeiten' : 'Attribut anlegen'}
             description="Der Schlüssel ist global eindeutig — dasselbe Attribut darf in mehreren Basistypen hängen."
             submitLabel={attribute ? 'Speichern' : 'Anlegen'}
@@ -1154,7 +1154,7 @@ function AttributeDialog({
                     <InputError message={errors['options.columns']} />
                 </div>
             )}
-        </FormDialog>
+        </FormPanel>
     );
 }
 

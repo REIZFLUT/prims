@@ -28,7 +28,12 @@ import { index as productsIndex } from '@/routes/products';
 import type { NavItem } from '@/types';
 
 const useStyles = makeStyles({
-    drawer: { height: '100vh', flexShrink: 0 },
+    drawer: {
+        height: '100%',
+        flexShrink: 0,
+        borderRight: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+    },
+    body: { paddingTop: tokens.spacingVerticalS },
     header: {
         paddingTop: tokens.spacingVerticalM,
         paddingBottom: tokens.spacingVerticalS,
@@ -102,19 +107,23 @@ export function AppSidebar({
             type={type}
             onOpenChange={(_, data) => onOpenChange(data.open)}
             selectedValue={selected ?? ''}
+            density="small"
             className={styles.drawer}
         >
-            <NavDrawerHeader className={styles.header}>
-                <Link
-                    href={dashboard()}
-                    prefetch
-                    className={styles.logo}
-                    onClick={() => type === 'overlay' && onOpenChange(false)}
-                >
-                    <AppLogo />
-                </Link>
-            </NavDrawerHeader>
+            {type === 'overlay' && (
+                <NavDrawerHeader className={styles.header}>
+                    <Link
+                        href={dashboard()}
+                        prefetch
+                        className={styles.logo}
+                        onClick={() => onOpenChange(false)}
+                    >
+                        <AppLogo />
+                    </Link>
+                </NavDrawerHeader>
+            )}
             <NavDrawerBody
+                className={styles.body}
                 onClick={() => type === 'overlay' && onOpenChange(false)}
             >
                 <NavMain items={mainNavItems} />

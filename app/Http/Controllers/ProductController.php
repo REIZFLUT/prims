@@ -164,6 +164,11 @@ class ProductController extends Controller
             'attributeValues' => $attributeValues,
             'variants' => $variants,
             'attributeTypes' => ProductAttribute::getTypes(),
+            // Für „Produkt bearbeiten“ in der Maske (Basistyp wechseln).
+            'productTypes' => ProductType::query()
+                ->orderBy('sort_order')
+                ->orderBy('label')
+                ->get(['id', 'key', 'label']),
         ]);
     }
 
