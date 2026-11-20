@@ -2,13 +2,13 @@ import { useId } from 'react';
 import type { SVGAttributes } from 'react';
 
 /**
- * Das PRIMS-Zeichen: Ein Strahl fällt in ein Prisma und tritt als geordnete
- * Zeilen wieder aus – aus losen Angaben wird strukturierte
- * Produktinformation. Einfarbig in `currentColor`; die Facette ist aus der
- * Fläche ausgeschnitten, damit das Zeichen auf jedem Grund funktioniert.
+ * Das PRIMS-Zeichen: ein Paket (das Produkt) mit zwei Zeilen auf der
+ * Vorderseite (seine Information). Einfarbig in `currentColor`; Kanten und
+ * Zeilen sind aus der Fläche ausgeschnitten, damit das Zeichen auf jedem Grund
+ * und auch bei 16 px funktioniert.
  */
 export default function AppLogoIcon(props: SVGAttributes<SVGElement>) {
-    const maskId = `prims-facet-${useId().replace(/:/g, '')}`;
+    const maskId = `prims-box-${useId().replace(/:/g, '')}`;
 
     return (
         <svg
@@ -28,28 +28,26 @@ export default function AppLogoIcon(props: SVGAttributes<SVGElement>) {
                     height="48"
                 >
                     <rect width="48" height="48" fill="#fff" />
-                    <path
-                        d="M19.9 16 L23.6 39"
+                    <g
+                        fill="none"
                         stroke="#000"
-                        strokeWidth="2.2"
+                        strokeWidth="2.6"
                         strokeLinecap="round"
-                    />
+                        strokeLinejoin="round"
+                    >
+                        <path d="M5 14 L24 24 L43 14 M24 24 V46" />
+                        <path d="M29.5 30.5 L37.5 26.3 M29.5 36 L34.5 33.4" />
+                    </g>
                 </mask>
             </defs>
             <path
-                d="M19 11 L33 37 H5 Z"
+                d="M24 4 L43 14 V35 L24 45 L5 35 V14 Z"
                 fill="currentColor"
                 stroke="currentColor"
-                strokeWidth="2"
+                strokeWidth="1.5"
                 strokeLinejoin="round"
                 mask={`url(#${maskId})`}
             />
-            <g stroke="currentColor" strokeWidth="3.5" strokeLinecap="round">
-                <path d="M1.75 27 L11 24.5" />
-                <path d="M27 19 H46" />
-                <path d="M30.5 26 H46" />
-                <path d="M34 33 H46" />
-            </g>
         </svg>
     );
 }
