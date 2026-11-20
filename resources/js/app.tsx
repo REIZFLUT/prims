@@ -1,4 +1,4 @@
-import { FluentProvider, makeStyles } from '@fluentui/react-components';
+import { FluentProvider } from '@fluentui/react-components';
 import { createInertiaApp } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { initializeTheme, useAppearance } from '@/hooks/use-appearance';
@@ -10,20 +10,14 @@ import { AppToaster } from '@/lib/toast';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
-const useStyles = makeStyles({
-    root: { minHeight: '100vh' },
-});
-
 /** Fluent-Theme (hell/dunkel nach „Darstellung“) und der Toaster der App. */
 function AppProviders({ children }: { children: ReactNode }) {
-    const styles = useStyles();
     const { resolvedAppearance } = useAppearance();
 
+    // Bewusst ohne eigene Klasse: Fluent überträgt sie auf die Portal-Knoten
+    // (Dialoge, Menüs), die dann als sichtbare Blöcke unter der Seite landen.
     return (
-        <FluentProvider
-            theme={themeFor(resolvedAppearance)}
-            className={styles.root}
-        >
+        <FluentProvider theme={themeFor(resolvedAppearance)}>
             {children}
             <AppToaster />
         </FluentProvider>

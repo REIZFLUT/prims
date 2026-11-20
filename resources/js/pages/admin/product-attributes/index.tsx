@@ -148,6 +148,7 @@ const useStyles = makeStyles({
     actions: { display: 'flex', flexShrink: 0 },
     pair: {
         display: 'grid',
+        alignItems: 'start',
         gap: tokens.spacingHorizontalL,
         gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
         '@media (max-width: 640px)': {
