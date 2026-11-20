@@ -3,7 +3,7 @@
 Dieses Dokument ist die verbindliche Schnittstelle für die Umsetzung. Es beschreibt, was
 fertig ist (Integrator), was je Karte zu tun ist und woran ein Ergebnis gemessen wird.
 Vorbild ist das Produkt-Modul aus ArchStudio (`~/Sites/arch-studio`) — übernommen wird die
-Logik, nicht der Code: dort JSX + HeadlessUI + Projektbindung, hier TSX + shadcn + global.
+Logik, nicht der Code: dort JSX + HeadlessUI + Projektbindung, hier TSX + global (ursprünglich shadcn, seit 20.11.2026 Fluent UI).
 
 ## Umfang (entschieden vom Nutzer)
 

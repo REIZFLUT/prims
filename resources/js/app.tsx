@@ -1,7 +1,6 @@
 import { FluentProvider, makeStyles } from '@fluentui/react-components';
 import { createInertiaApp } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme, useAppearance } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
@@ -25,10 +24,8 @@ function AppProviders({ children }: { children: ReactNode }) {
             theme={themeFor(resolvedAppearance)}
             className={styles.root}
         >
-            <TooltipProvider delayDuration={0}>
-                {children}
-                <AppToaster />
-            </TooltipProvider>
+            {children}
+            <AppToaster />
         </FluentProvider>
     );
 }
