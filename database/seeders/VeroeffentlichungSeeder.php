@@ -11,7 +11,8 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 
 /**
- * Zweiter Basistyp neben dem Lehrgang: „InfoProdukt" — nach der echten Mappe
+ * Zweiter Basistyp neben der Veranstaltung: „Veröffentlichung" (früher
+ * „InfoProdukt", Schlüssel `info_produkt`) — nach der echten Mappe
  * `120397_PI_AL.xlsx` (Vorlage Stand 11/2025; Grundprodukt LBW, Ausgaben
  * Print und Premium, Aktualisierung 97).
  *
@@ -31,25 +32,26 @@ use Illuminate\Support\Collection;
  * Felder, die die Vorlage per Formel bildet (Art.Nr., Titel Rechnung,
  * AL-Preis), werden als Werte gespeichert; die Regel steht im Ausfüllhinweis.
  *
- * Abgrenzung zum Lehrgang: `SHARED` listet Felder, die es in beiden Typen gibt
+ * Abgrenzung zur Veranstaltung: `SHARED` listet Felder, die es in beiden Typen gibt
  * (Schlüssel `pi_*`). Mit einem geteilten Attribut wandert seine Gruppe mit,
- * deshalb zeigt das InfoProdukt auch einige Lehrgangs-Reiter, darin aber nur
+ * deshalb zeigt die Veröffentlichung auch einige Reiter der Veranstaltung, darin
+ * aber nur
  * die geteilten Felder. Wertelisten geteilter Felder werden um die Werte des
- * InfoProdukts ergänzt, nie gekürzt (`SHARED_OPTIONS`).
+ * Veröffentlichung ergänzt, nie gekürzt (`SHARED_OPTIONS`).
  *
  * Additiv und idempotent; ein Wert `null` in den Daten löscht einen früher
  * gespeicherten Wert:
  *
- *     php artisan db:seed --class=InfoProduktSeeder
+ *     php artisan db:seed --class=VeroeffentlichungSeeder
  */
-class InfoProduktSeeder extends Seeder
+class VeroeffentlichungSeeder extends Seeder
 {
     private const PRODUCT_SKU = '1203';
 
     private const PRODUCT_NAME = 'LBW';
 
     /**
-     * Felder, die es in beiden Basistypen gibt (Schlüssel des Lehrgangs).
+     * Felder, die es in beiden Basistypen gibt (Schlüssel der Veranstaltung).
      *
      * @var array<int, string>
      */
@@ -69,7 +71,7 @@ class InfoProduktSeeder extends Seeder
     ];
 
     /**
-     * Werte, die das InfoProdukt in geteilten Auswahlfeldern zusätzlich braucht
+     * Werte, die die Veröffentlichung in geteilten Auswahlfeldern zusätzlich braucht
      * (Blatt 2, Spalte „Geschäftsfeld“: Information, Education, Solution).
      *
      * @var array<string, array<int, string>>
@@ -83,22 +85,26 @@ class InfoProduktSeeder extends Seeder
         $shared = ProductAttribute::query()->whereIn('key', self::SHARED)->get()->keyBy('key');
 
         if ($shared->count() < count(self::SHARED)) {
-            $this->command?->warn('Geteilte Felder fehlen — LehrgangSeeder wird zuerst ausgeführt.');
-            $this->call(LehrgangSeeder::class);
+            $this->command?->warn('Geteilte Felder fehlen — VeranstaltungSeeder wird zuerst ausgeführt.');
+            $this->call(VeranstaltungSeeder::class);
 
             $shared = ProductAttribute::query()->whereIn('key', self::SHARED)->get()->keyBy('key');
         }
 
         $this->extendSharedOptions($shared);
 
-        $type = ProductType::query()->updateOrCreate(
-            ['key' => 'info_produkt'],
-            [
-                'label' => 'InfoProdukt',
-                'description' => 'Informationsprodukt (Loseblattwerk, Buch, EDP) mit Ausgaben je Produktart; nach PI-Vorlage Stand 11/2025.',
-                'sort_order' => 20,
-            ],
-        );
+        // Früher hieß der Typ „InfoProdukt“ (`info_produkt`); ein vorhandener
+        // wird umbenannt statt doppelt angelegt.
+        $type = ProductType::query()->where('key', 'veroeffentlichung')->first()
+            ?? ProductType::query()->where('key', 'info_produkt')->first()
+            ?? new ProductType;
+
+        $type->fill([
+            'key' => 'veroeffentlichung',
+            'label' => 'Veröffentlichung',
+            'description' => 'Veröffentlichung (Loseblattwerk, Buch, EDP …) mit Ausgaben je Produktart; nach PI-Vorlage Stand 11/2025.',
+            'sort_order' => 20,
+        ])->save();
 
         $groups = $this->seedGroups();
         $own = $this->seedAttributes($groups);
@@ -117,7 +123,7 @@ class InfoProduktSeeder extends Seeder
         $this->seedProduct($type, $shared, $own);
 
         $this->command?->info(sprintf(
-            'InfoProdukt angelegt: %d Reiter, %d eigene Felder, %d geteilte Felder',
+            'Veröffentlichung angelegt: %d Reiter, %d eigene Felder, %d geteilte Felder',
             count($groupIds),
             count($own),
             $shared->count(),
@@ -283,7 +289,7 @@ class InfoProduktSeeder extends Seeder
             ['key' => 'ip_lieferintervall', 'label' => 'Lieferintervall', 'group' => 'ip_produktart', 'type' => 'select', 'applies_to' => 'variant', 'options' => $lists['lieferintervall']],
             ['key' => 'ip_lieferung', 'label' => 'Lieferung', 'group' => 'ip_produktart', 'type' => 'select', 'applies_to' => 'variant', 'options' => $lists['lieferung']],
             ['key' => 'ip_serie', 'label' => 'Serie', 'group' => 'ip_produktart', 'type' => 'select', 'applies_to' => 'variant', 'options' => $lists['serie']],
-            ['key' => 'ip_kundentyp', 'label' => 'Kundenart', 'group' => 'ip_produktart', 'type' => 'select', 'applies_to' => 'variant', 'options' => $lists['kundenart'], 'description' => 'Eigene Liste des InfoProdukts; der Lehrgang führt B2B/B2C.'],
+            ['key' => 'ip_kundentyp', 'label' => 'Kundenart', 'group' => 'ip_produktart', 'type' => 'select', 'applies_to' => 'variant', 'options' => $lists['kundenart'], 'description' => 'Eigene Liste der Veröffentlichung; die Veranstaltung führt B2B/B2C.'],
             ['key' => 'ip_besonderheit_ausgabe', 'label' => 'Besonderheit', 'group' => 'ip_produktart', 'type' => 'textarea', 'applies_to' => 'variant'],
 
             // ---- Blatt 3_Details (je Ausgabe).
@@ -313,8 +319,8 @@ class InfoProduktSeeder extends Seeder
     }
 
     /**
-     * Geteilte Auswahlfelder um die Werte des InfoProdukts ergänzen – die Liste
-     * des Lehrgangs bleibt dabei vollständig erhalten.
+     * Geteilte Auswahlfelder um die Werte der Veröffentlichung ergänzen – die
+     * Liste der Veranstaltung bleibt dabei vollständig erhalten.
      *
      * @param  Collection<string, ProductAttribute>  $shared
      */

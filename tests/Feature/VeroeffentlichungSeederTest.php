@@ -6,16 +6,16 @@ use App\Models\Product;
 use App\Models\ProductAttribute;
 use App\Models\ProductType;
 use App\Models\ProductVariant;
-use Database\Seeders\InfoProduktSeeder;
-use Database\Seeders\LehrgangSeeder;
+use Database\Seeders\VeroeffentlichungSeeder;
+use Database\Seeders\VeranstaltungSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Abgrenzung und Überschneidung zweier Basistypen: InfoProdukt gegen das
- * Veranstaltungsprodukt (Lehrgang).
+ * Abgrenzung und Überschneidung zweier Basistypen: Veröffentlichung gegen
+ * Veranstaltung.
  */
-class InfoProduktSeederTest extends TestCase
+class VeroeffentlichungSeederTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -24,21 +24,21 @@ class InfoProduktSeederTest extends TestCase
      */
     private function seedBothTypes(): array
     {
-        $this->seed(LehrgangSeeder::class);
-        $this->seed(InfoProduktSeeder::class);
+        $this->seed(VeranstaltungSeeder::class);
+        $this->seed(VeroeffentlichungSeeder::class);
 
         return [
-            ProductType::query()->where('key', 'lehrgang')->firstOrFail(),
-            ProductType::query()->where('key', 'info_produkt')->firstOrFail(),
+            ProductType::query()->where('key', 'veranstaltung')->firstOrFail(),
+            ProductType::query()->where('key', 'veroeffentlichung')->firstOrFail(),
         ];
     }
 
     public function test_the_shared_fields_hang_in_both_types(): void
     {
-        [$lehrgang, $infoProdukt] = $this->seedBothTypes();
+        [$veranstaltung, $veroeffentlichung] = $this->seedBothTypes();
 
-        $shared = $infoProdukt->attributes()->pluck('key')
-            ->intersect($lehrgang->attributes()->pluck('key'))
+        $shared = $veroeffentlichung->attributes()->pluck('key')
+            ->intersect($veranstaltung->attributes()->pluck('key'))
             ->values();
 
         // Genau die Felder aus der Grunddaten-/Preiswelt werden geteilt.
@@ -56,10 +56,10 @@ class InfoProduktSeederTest extends TestCase
 
     public function test_the_own_fields_are_delimited_from_the_event_product(): void
     {
-        [$lehrgang, $infoProdukt] = $this->seedBothTypes();
+        [$veranstaltung, $veroeffentlichung] = $this->seedBothTypes();
 
-        $own = $infoProdukt->attributes()->pluck('key')
-            ->diff($lehrgang->attributes()->pluck('key'))
+        $own = $veroeffentlichung->attributes()->pluck('key')
+            ->diff($veranstaltung->attributes()->pluck('key'))
             ->values();
 
         // 40 eigene Felder aus den Blättern 1–5, alle mit dem eigenen Präfix.
@@ -69,15 +69,15 @@ class InfoProduktSeederTest extends TestCase
         // Veranstaltungsfelder dürfen hier nicht hängen.
         foreach (['pi_produktnummer', 'pi_termine', 'pi_anmeldeschluss', 'pi_tn_min', 'pi_titel', 'pi_lms_bestandteile'] as $key) {
             $this->assertNotContains($key, $own->all());
-            $this->assertTrue($lehrgang->attributes()->pluck('key')->contains($key));
+            $this->assertTrue($veranstaltung->attributes()->pluck('key')->contains($key));
         }
     }
 
     public function test_the_type_borrows_the_tabs_of_the_shared_fields(): void
     {
-        [, $infoProdukt] = $this->seedBothTypes();
+        [, $veroeffentlichung] = $this->seedBothTypes();
 
-        $labels = $infoProdukt->groups()->orderBy('sort_order')->pluck('label')->all();
+        $labels = $veroeffentlichung->groups()->orderBy('sort_order')->pluck('label')->all();
 
         // Die geliehenen Reiter der geteilten Felder ...
         foreach (['PI-Kopfdaten', 'Klassifizierung', 'Abwicklung & Freigabe', 'Preis & Anmeldung', 'Besonderheiten'] as $borrowed) {
@@ -99,7 +99,7 @@ class InfoProduktSeederTest extends TestCase
         $product = Product::query()->where('sku', '1203')->firstOrFail();
 
         $this->assertSame('LBW', $product->name);
-        $this->assertSame('info_produkt', $product->type->key);
+        $this->assertSame('veroeffentlichung', $product->type->key);
         $this->assertSame(20, $product->attributeValues()->count());
 
         $variants = $product->variants()->get();
@@ -123,13 +123,13 @@ class InfoProduktSeederTest extends TestCase
 
     public function test_it_leaves_the_event_product_untouched_and_is_idempotent(): void
     {
-        [$lehrgang] = $this->seedBothTypes();
+        [$veranstaltung] = $this->seedBothTypes();
 
-        $this->seed(InfoProduktSeeder::class);
+        $this->seed(VeroeffentlichungSeeder::class);
 
-        $this->assertSame(44, $lehrgang->fresh()->attributes()->count());
-        $this->assertSame(7, $lehrgang->fresh()->groups()->count());
-        $this->assertSame(1, ProductType::query()->where('key', 'info_produkt')->count());
+        $this->assertSame(44, $veranstaltung->fresh()->attributes()->count());
+        $this->assertSame(7, $veranstaltung->fresh()->groups()->count());
+        $this->assertSame(1, ProductType::query()->where('key', 'veroeffentlichung')->count());
         $this->assertSame(40, ProductAttribute::query()->where('key', 'like', 'ip_%')->count());
         $this->assertSame(1, Product::query()->where('sku', '1203')->count());
     }
@@ -173,15 +173,27 @@ class InfoProduktSeederTest extends TestCase
         $this->assertContains('LL Updates 7 %', $options('ip_forum_order'));
     }
 
-    public function test_shared_lists_are_extended_and_survive_a_new_lehrgang_run(): void
+    public function test_shared_lists_are_extended_and_survive_a_new_event_run(): void
     {
         $this->seedBothTypes();
 
-        $this->seed(LehrgangSeeder::class);
+        $this->seed(VeranstaltungSeeder::class);
 
         $this->assertSame(
             ['Information', 'Education', 'Entertainment', 'Solution'],
             ProductAttribute::query()->where('key', 'pi_geschaeftsfeld')->firstOrFail()->options,
         );
+    }
+
+    public function test_an_existing_info_produkt_type_is_renamed_instead_of_duplicated(): void
+    {
+        $this->seed(VeranstaltungSeeder::class);
+        $old = ProductType::factory()->create(['key' => 'info_produkt', 'label' => 'InfoProdukt']);
+
+        $this->seed(VeroeffentlichungSeeder::class);
+
+        $this->assertSame(2, ProductType::query()->count());
+        $this->assertSame('veroeffentlichung', $old->fresh()->key);
+        $this->assertSame('Veröffentlichung', $old->fresh()->label);
     }
 }

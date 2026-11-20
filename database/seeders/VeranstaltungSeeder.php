@@ -18,7 +18,8 @@ use Illuminate\Database\Seeder;
  * In PRIMS kommen zwei Dinge dazu bzw. fallen weg:
  *
  *  - Es gibt keinen Projektbezug: das Produkt hängt an keinem Projekt, sondern
- *    an einem **Basistyp**. Die PI wird deshalb als Typ `lehrgang` angelegt;
+ *    an einem **Basistyp**. Die PI wird deshalb als Typ `veranstaltung`
+ *    (früher `lehrgang`) angelegt;
  *    alle sieben Reiter und alle Attribute gehören zu diesem Typ.
  *  - Die Zuordnung Typ → Gruppen → Attribute schreibt der Seeder mit (die
  *    Oberfläche würde Attribute ohne zugeordnete Gruppe stillschweigend
@@ -29,9 +30,9 @@ use Illuminate\Database\Seeder;
  * gefährlich, weil PRIMS globale Bestandsdaten hat). Mehrfaches Ausführen ist
  * damit unschädlich:
  *
- *     php artisan db:seed --class=LehrgangSeeder
+ *     php artisan db:seed --class=VeranstaltungSeeder
  */
-class LehrgangSeeder extends Seeder
+class VeranstaltungSeeder extends Seeder
 {
     private const PRODUCT_SKU = '79450';
 
@@ -41,14 +42,18 @@ class LehrgangSeeder extends Seeder
 
     public function run(): void
     {
-        $type = ProductType::query()->updateOrCreate(
-            ['key' => 'lehrgang'],
-            [
-                'label' => 'Lehrgang',
-                'description' => 'Veranstaltung mit mehreren Terminen (Produktinformation des Verlags).',
-                'sort_order' => 10,
-            ],
-        );
+        // Früher hieß der Typ „Lehrgang“ (`lehrgang`); ein vorhandener wird
+        // umbenannt statt doppelt angelegt.
+        $type = ProductType::query()->where('key', 'veranstaltung')->first()
+            ?? ProductType::query()->where('key', 'lehrgang')->first()
+            ?? new ProductType;
+
+        $type->fill([
+            'key' => 'veranstaltung',
+            'label' => 'Veranstaltung',
+            'description' => 'Veranstaltung wie Lehrgang oder Seminar, mit Terminen (Produktinformation des Verlags).',
+            'sort_order' => 10,
+        ])->save();
 
         $groups = $this->seedGroups();
         $attributes = $this->seedAttributes($groups);
@@ -57,7 +62,7 @@ class LehrgangSeeder extends Seeder
         $this->seedProductInformation($type, $attributes);
 
         $this->command?->info(sprintf(
-            'Lehrgang angelegt: Typ %s, %d Gruppen, %d Attribute, Produkt %s mit Variante %s',
+            'Veranstaltung angelegt: Typ %s, %d Gruppen, %d Attribute, Produkt %s mit Variante %s',
             $type->label,
             count($groups),
             count($attributes),
@@ -139,7 +144,7 @@ class LehrgangSeeder extends Seeder
 
     /**
      * Auswahllisten werden ergänzt, nicht ersetzt: Ein anderer Basistyp (z. B.
-     * das InfoProdukt) kann geteilten Feldern eigene Werte hinzugefügt haben,
+     * die Veröffentlichung) kann geteilten Feldern eigene Werte hinzugefügt haben,
      * die ein erneuter Lauf nicht wegnehmen darf.
      *
      * @param  array<string, mixed>  $definition
