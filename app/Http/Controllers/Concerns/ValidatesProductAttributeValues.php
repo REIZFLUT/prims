@@ -47,6 +47,16 @@ trait ValidatesProductAttributeValues
     }
 
     /**
+     * Der Fehlerschlüssel eines Attributwerts: `values.<attribute_id>`, bei
+     * Tabellenzellen `values.<attribute_id>.<zeile>.<spalte>`. So kann die Maske
+     * jeden Fehler dem richtigen Feld zuordnen, auch über Reiter hinweg.
+     */
+    protected function attributeErrorKey(ProductAttribute $attribute): string
+    {
+        return "values.{$attribute->id}";
+    }
+
+    /**
      * Prüft einen einzelnen Wert gegen die Regeln seines Attributtyps.
      *
      * @throws ValidationException
@@ -59,7 +69,13 @@ trait ValidatesProductAttributeValues
             return;
         }
 
-        $this->validateScalarValue($value, $attribute->type, $attribute->options);
+        $this->validateScalarValue(
+            $value,
+            $attribute->type,
+            $attribute->options,
+            $this->attributeErrorKey($attribute),
+            $attribute->label,
+        );
     }
 
     /**
@@ -71,21 +87,25 @@ trait ValidatesProductAttributeValues
      */
     protected function validateTableValue(ProductAttribute $attribute, mixed $value): void
     {
-        Validator::make(['value' => $value], ['value' => ['array']])->validate();
+        $key = $this->attributeErrorKey($attribute);
+
+        $this->validateNested($key, $value, ['array', 'list'], $attribute->label);
 
         /** @var array<int, array<string, mixed>> $columns */
         $columns = $attribute->options['columns'] ?? [];
         $columnsByKey = collect($columns)->keyBy('key');
 
-        foreach ((array) $value as $rowIndex => $row) {
-            Validator::make(['row' => $row], ['row' => ['array']])->validate();
+        foreach ($value as $rowIndex => $row) {
+            $rowName = __(':attribute, row :row', ['attribute' => $attribute->label, 'row' => $rowIndex + 1]);
+
+            $this->validateNested("{$key}.{$rowIndex}", $row, ['array'], $rowName);
 
             foreach ($row as $columnKey => $cellValue) {
                 $column = $columnsByKey->get($columnKey);
 
                 if ($column === null) {
                     throw ValidationException::withMessages([
-                        "value.{$rowIndex}.{$columnKey}" => __('Unknown column :key.', ['key' => $columnKey]),
+                        "{$key}.{$rowIndex}.{$columnKey}" => __('Unknown column :key.', ['key' => $columnKey]),
                     ]);
                 }
 
@@ -99,7 +119,8 @@ trait ValidatesProductAttributeValues
                     $cellValue,
                     (string) $column['type'],
                     $column['options'] ?? null,
-                    "value.{$rowIndex}.{$columnKey}",
+                    "{$key}.{$rowIndex}.{$columnKey}",
+                    "{$rowName}: {$column['label']}",
                 );
             }
         }
@@ -108,20 +129,40 @@ trait ValidatesProductAttributeValues
     /**
      * Prüft einen Skalarwert (Attributwert oder Tabellenzelle) gegen die
      * Regeln seines Typs. Der Schlüssel bestimmt, unter welchem Namen ein
-     * Fehler im Fehlerbeutel landet.
+     * Fehler im Fehlerbeutel landet; `$name` steht in der Meldung.
      *
      * @param  array<array-key, mixed>|null  $options
      *
      * @throws ValidationException
      */
-    protected function validateScalarValue(mixed $value, string $type, ?array $options, string $key = 'value'): void
+    protected function validateScalarValue(mixed $value, string $type, ?array $options, string $key, string $name): void
     {
-        // Der Schlüssel darf Punkte enthalten (Tabellenzelle); die Daten müssen
-        // dazu passend verschachtelt sein, sonst findet der Validator sie nicht.
+        $rules = $this->scalarValueRules($type, $options, $key);
+
+        $this->validateNested($key, $value, $rules[$key], $name, array_diff_key($rules, [$key => true]));
+    }
+
+    /**
+     * Validiert einen Wert unter einem Punkt-Schlüssel. Die Daten werden dazu
+     * passend verschachtelt, sonst findet der Validator sie nicht.
+     *
+     * @param  array<int, mixed>  $rules
+     * @param  array<string, mixed>  $extraRules
+     *
+     * @throws ValidationException
+     */
+    private function validateNested(string $key, mixed $value, array $rules, string $name, array $extraRules = []): void
+    {
         $data = [];
         Arr::set($data, $key, $value);
 
-        Validator::make($data, $this->scalarValueRules($type, $options, $key))->validate();
+        $names = [$key => $name];
+
+        foreach (array_keys($extraRules) as $extraKey) {
+            $names[$extraKey] = $name;
+        }
+
+        Validator::make($data, [$key => $rules] + $extraRules, [], $names)->validate();
     }
 
     /**
@@ -131,7 +172,7 @@ trait ValidatesProductAttributeValues
      * @param  array<array-key, mixed>|null  $options
      * @return array<string, mixed>
      */
-    protected function scalarValueRules(string $type, ?array $options, string $key = 'value'): array
+    protected function scalarValueRules(string $type, ?array $options, string $key): array
     {
         $allowed = array_values(array_map(strval(...), $options ?? []));
 
@@ -142,8 +183,8 @@ trait ValidatesProductAttributeValues
             'datetime' => [$key => ['date']],
             'boolean' => [$key => ['boolean']],
             'url' => [$key => ['url']],
-            'select' => [$key => [Rule::in($allowed)]],
-            'multiselect' => [$key => ['array'], "{$key}.*" => [Rule::in($allowed)]],
+            'select' => [$key => ['string', Rule::in($allowed)]],
+            'multiselect' => [$key => ['array', 'list'], "{$key}.*" => [Rule::in($allowed)]],
             default => [$key => ['string']],
         };
     }

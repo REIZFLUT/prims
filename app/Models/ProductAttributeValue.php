@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Database\Factories\ProductAttributeValueFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Carbon;
 
 /**
  * Ein am Basisprodukt gespeicherter Attributwert. Eine Zeile mit leerem Wert
@@ -17,8 +17,8 @@ use Illuminate\Support\Carbon;
  * @property int $product_id
  * @property int $attribute_id
  * @property mixed $value
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
  */
 #[Fillable(['product_id', 'attribute_id', 'value'])]
 class ProductAttributeValue extends Model

@@ -38,7 +38,7 @@ class ProductVariantController extends Controller
 
         $variant = $product->variants()->create([
             'name' => $validated['name'],
-            'sku' => $validated['sku'] ?: null,
+            'sku' => $validated['sku'] ?? null,
             'sort_order' => ($product->variants()->max('sort_order') ?? -1) + 1,
         ]);
 
@@ -62,7 +62,7 @@ class ProductVariantController extends Controller
 
         $variant->update([
             'name' => $validated['name'],
-            'sku' => $validated['sku'] ?: null,
+            'sku' => $validated['sku'] ?? null,
         ]);
 
         Inertia::flash('toast', [

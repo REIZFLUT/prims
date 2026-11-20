@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Database\Factories\ProductVariantAttributeValueFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Carbon;
 
 /**
  * Ein auf Variantenebene gespeicherter Attributwert: Überschreibung eines
@@ -17,8 +17,8 @@ use Illuminate\Support\Carbon;
  * @property int $variant_id
  * @property int $attribute_id
  * @property mixed $value
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
  */
 #[Fillable(['variant_id', 'attribute_id', 'value'])]
 class ProductVariantAttributeValue extends Model

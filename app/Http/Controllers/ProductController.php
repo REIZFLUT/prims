@@ -80,8 +80,8 @@ class ProductController extends Controller
         $product = Product::create([
             'product_type_id' => $validated['product_type_id'],
             'name' => $validated['name'],
-            'sku' => $validated['sku'] ?: null,
-            'description' => $validated['description'] ?: null,
+            'sku' => $validated['sku'] ?? null,
+            'description' => $validated['description'] ?? null,
             'sort_order' => (Product::query()->max('sort_order') ?? -1) + 1,
         ]);
 
@@ -184,8 +184,8 @@ class ProductController extends Controller
         $product->update([
             'product_type_id' => $validated['product_type_id'],
             'name' => $validated['name'],
-            'sku' => $validated['sku'] ?: null,
-            'description' => $validated['description'] ?: null,
+            'sku' => $validated['sku'] ?? null,
+            'description' => $validated['description'] ?? null,
         ]);
 
         Inertia::flash('toast', [
@@ -285,10 +285,17 @@ class ProductController extends Controller
         $resolved = $variant->resolvedAttributeValues();
         $values = [];
 
-        foreach ($attributes->keys() as $id) {
-            if (array_key_exists($id, $resolved)) {
-                $values[$id] = $resolved[$id];
+        foreach ($attributes as $id => $attribute) {
+            $entry = $resolved[$id] ?? null;
+
+            // Reine Variantenattribute erben nichts. Ein Produktwert, der noch
+            // von früher stammt (Reichweite später auf `variant` geändert),
+            // darf nicht als Wert der Variante erscheinen.
+            if ($entry === null || ($entry['inherited'] && $attribute->applies_to !== 'product')) {
+                continue;
             }
+
+            $values[$id] = $entry;
         }
 
         return $values;

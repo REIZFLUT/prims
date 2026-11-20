@@ -84,7 +84,12 @@ class ProductTypeController extends Controller
      */
     public function update(Request $request, ProductType $type): RedirectResponse
     {
-        $type->update($request->validate($this->rules($type)));
+        // Ohne Angabe bleibt die Reihenfolge, wie sie ist (die Spalte ist NOT NULL).
+        $type->update(array_filter(
+            $request->validate($this->rules($type)),
+            fn (mixed $value, string $field): bool => $field !== 'sort_order' || $value !== null,
+            ARRAY_FILTER_USE_BOTH,
+        ));
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -182,7 +187,7 @@ class ProductTypeController extends Controller
     private function rules(?ProductType $type = null): array
     {
         return [
-            'key' => ['required', 'string', 'max:255', Rule::unique('product_types', 'key')->ignore($type)],
+            'key' => ['required', 'string', 'max:255', 'regex:/^[a-z0-9_]+$/', Rule::unique('product_types', 'key')->ignore($type)],
             'label' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:1000'],
             'sort_order' => ['nullable', 'integer', 'min:0'],

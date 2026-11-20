@@ -2,13 +2,13 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Database\Factories\ProductAttributeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Carbon;
 
 /**
  * Eine globale Attributdefinition.
@@ -31,8 +31,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $unit
  * @property string $applies_to
  * @property int $sort_order
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
  * @property-read ProductAttributeGroup|null $group
  */
 #[Fillable(['group_id', 'key', 'label', 'description', 'type', 'options', 'unit', 'applies_to', 'sort_order'])]

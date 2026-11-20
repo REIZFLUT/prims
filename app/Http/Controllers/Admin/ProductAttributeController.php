@@ -83,7 +83,15 @@ class ProductAttributeController extends Controller
      */
     public function update(Request $request, ProductAttribute $attribute): RedirectResponse
     {
-        $attribute->update($this->attributeData($request, $attribute));
+        $data = $this->attributeData($request, $attribute);
+
+        $this->ensureTypeChangeIsSafe($attribute, $data['type']);
+
+        if ($data['sort_order'] === null) {
+            unset($data['sort_order']);
+        }
+
+        $attribute->update($data);
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -183,6 +191,35 @@ class ProductAttributeController extends Controller
     }
 
     /**
+     * Ein Typwechsel würde gespeicherte Werte ungültig machen (aus Text wird
+     * keine Tabelle). Solange Werte daran hängen, bleibt der Typ deshalb, wie er
+     * ist; nur Text und Langtext lassen sich gefahrlos tauschen.
+     *
+     * @throws ValidationException
+     */
+    private function ensureTypeChangeIsSafe(ProductAttribute $attribute, string $type): void
+    {
+        $interchangeable = ['text', 'textarea'];
+
+        if ($type === $attribute->type
+            || (in_array($type, $interchangeable, true) && in_array($attribute->type, $interchangeable, true))) {
+            return;
+        }
+
+        $count = $this->productsUsing($attribute);
+
+        if ($count > 0) {
+            throw ValidationException::withMessages([
+                'type' => trans_choice(
+                    'The type cannot be changed while :count product has values for this attribute.|The type cannot be changed while :count products have values for this attribute.',
+                    $count,
+                    ['count' => $count],
+                ),
+            ]);
+        }
+    }
+
+    /**
      * Zahl der Produkte, die einen Wert dieses Attributs tragen — am Produkt
      * selbst oder an einer seiner Varianten.
      */
@@ -209,6 +246,8 @@ class ProductAttributeController extends Controller
     private function attributeData(Request $request, ?ProductAttribute $attribute = null): array
     {
         $validated = $request->validate($this->rules($request, $attribute));
+
+        $validated['sort_order'] ??= null;
 
         // Nur Auswahl- und Tabellenattribute tragen Optionen.
         $validated['options'] ??= null;
@@ -237,7 +276,7 @@ class ProductAttributeController extends Controller
         $columnTypes = implode(',', array_keys(ProductAttribute::getColumnTypes()));
 
         $rules = [
-            'key' => ['required', 'string', 'max:255', Rule::unique('product_attributes', 'key')->ignore($attribute)],
+            'key' => ['required', 'string', 'max:255', 'regex:/^[a-z0-9_]+$/', Rule::unique('product_attributes', 'key')->ignore($attribute)],
             'label' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:1000'],
             'type' => ['required', 'string', 'in:'.implode(',', array_keys(ProductAttribute::getTypes()))],
@@ -250,15 +289,15 @@ class ProductAttributeController extends Controller
         if ($request->input('type') === 'table') {
             $rules['options'] = ['required', 'array'];
             $rules['options.columns'] = ['required', 'array', 'min:1'];
-            $rules['options.columns.*.key'] = ['required', 'string', 'max:255', 'distinct'];
+            $rules['options.columns.*.key'] = ['required', 'string', 'max:255', 'regex:/^[a-z0-9_]+$/', 'distinct'];
             $rules['options.columns.*.label'] = ['required', 'string', 'max:255'];
             $rules['options.columns.*.type'] = ['required', 'string', 'in:'.$columnTypes];
             $rules['options.columns.*.unit'] = ['nullable', 'string', 'max:50'];
             $rules['options.columns.*.options'] = ['nullable', 'array'];
-            $rules['options.columns.*.options.*'] = ['string', 'max:255'];
+            $rules['options.columns.*.options.*'] = ['string', 'max:255', 'distinct'];
         } elseif (in_array($request->input('type'), ['select', 'multiselect'], true)) {
-            $rules['options'] = ['nullable', 'array'];
-            $rules['options.*'] = ['string', 'max:255'];
+            $rules['options'] = ['nullable', 'array', 'list'];
+            $rules['options.*'] = ['string', 'max:255', 'distinct'];
         } else {
             $rules['options'] = ['nullable'];
         }

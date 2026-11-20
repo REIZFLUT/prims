@@ -294,7 +294,7 @@ class ProductControllerTest extends TestCase
     {
         [$product, $attribute] = $this->productWithAttribute('integer');
 
-        $this->putValue($product, $attribute, 'vierzig')->assertSessionHasErrors('value');
+        $this->putValue($product, $attribute, 'vierzig')->assertSessionHasErrors("values.{$attribute->id}");
         $this->assertDatabaseCount('product_attribute_values', 0);
 
         $this->putValue($product, $attribute, 42)->assertSessionHasNoErrors();
@@ -306,7 +306,7 @@ class ProductControllerTest extends TestCase
     {
         [$product, $attribute] = $this->productWithAttribute('decimal');
 
-        $this->putValue($product, $attribute, '3,5')->assertSessionHasErrors('value');
+        $this->putValue($product, $attribute, '3,5')->assertSessionHasErrors("values.{$attribute->id}");
 
         $this->putValue($product, $attribute, '3.50')->assertSessionHasNoErrors();
 
@@ -317,7 +317,7 @@ class ProductControllerTest extends TestCase
     {
         [$product, $attribute] = $this->productWithAttribute('url');
 
-        $this->putValue($product, $attribute, 'kein-link')->assertSessionHasErrors('value');
+        $this->putValue($product, $attribute, 'kein-link')->assertSessionHasErrors("values.{$attribute->id}");
         $this->assertDatabaseCount('product_attribute_values', 0);
 
         $this->putValue($product, $attribute, 'https://example.test/produkt')->assertSessionHasNoErrors();
@@ -329,7 +329,7 @@ class ProductControllerTest extends TestCase
     {
         [$product, $attribute] = $this->productWithAttribute('select', ['a', 'b']);
 
-        $this->putValue($product, $attribute, 'c')->assertSessionHasErrors('value');
+        $this->putValue($product, $attribute, 'c')->assertSessionHasErrors("values.{$attribute->id}");
         $this->assertDatabaseCount('product_attribute_values', 0);
 
         $this->putValue($product, $attribute, 'b')->assertSessionHasNoErrors();
@@ -341,7 +341,7 @@ class ProductControllerTest extends TestCase
     {
         [$product, $attribute] = $this->productWithAttribute('multiselect', ['a', 'b']);
 
-        $this->putValue($product, $attribute, ['a', 'c'])->assertSessionHasErrors('value.1');
+        $this->putValue($product, $attribute, ['a', 'c'])->assertSessionHasErrors("values.{$attribute->id}.1");
         $this->assertDatabaseCount('product_attribute_values', 0);
 
         $this->putValue($product, $attribute, ['a', 'b'])->assertSessionHasNoErrors();
@@ -362,10 +362,10 @@ class ProductControllerTest extends TestCase
         $this->assertDatabaseCount('product_attribute_values', 1);
 
         $this->putValue($product, $attribute, [['breite' => 'breit', 'farbe' => 'rot']])
-            ->assertSessionHasErrors('value.0.breite');
+            ->assertSessionHasErrors("values.{$attribute->id}.0.breite");
 
         $this->putValue($product, $attribute, [['breite' => 120, 'farbe' => 'grün']])
-            ->assertSessionHasErrors('value.0.farbe');
+            ->assertSessionHasErrors("values.{$attribute->id}.0.farbe");
     }
 
     public function test_table_attribute_rejects_unknown_columns(): void
@@ -377,9 +377,59 @@ class ProductControllerTest extends TestCase
         ]);
 
         $this->putValue($product, $attribute, [['hoehe' => 10]])
-            ->assertSessionHasErrors(['value.0.hoehe' => 'Unbekannte Spalte hoehe.']);
+            ->assertSessionHasErrors(["values.{$attribute->id}.0.hoehe" => 'Unbekannte Spalte hoehe.']);
 
         $this->assertDatabaseCount('product_attribute_values', 0);
+    }
+
+    public function test_value_errors_name_the_attribute(): void
+    {
+        [$product, $attribute] = $this->productWithAttribute('integer');
+        $attribute->update(['label' => 'Seitenzahl']);
+
+        $this->putValue($product, $attribute, 'vierzig')
+            ->assertSessionHasErrors(["values.{$attribute->id}" => 'Seitenzahl muss eine ganze Zahl sein.']);
+    }
+
+    public function test_table_value_must_be_a_list_of_rows(): void
+    {
+        [$product, $attribute] = $this->productWithAttribute('table', [
+            'columns' => [['key' => 'breite', 'label' => 'Breite', 'type' => 'integer']],
+        ]);
+
+        $this->putValue($product, $attribute, ['erste' => ['breite' => 1]])
+            ->assertSessionHasErrors("values.{$attribute->id}");
+
+        $this->assertDatabaseCount('product_attribute_values', 0);
+    }
+
+    public function test_product_can_be_created_without_optional_fields(): void
+    {
+        $type = ProductType::factory()->create();
+
+        $this->actingAs($this->admin)
+            ->post(route('products.store'), ['product_type_id' => $type->id, 'name' => 'Ohne SKU'])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('products', ['name' => 'Ohne SKU', 'sku' => null, 'description' => null]);
+    }
+
+    public function test_variants_do_not_inherit_values_of_variant_only_attributes(): void
+    {
+        $type = ProductType::factory()->create();
+        $attribute = $this->createAttribute($type, 'text');
+        $product = Product::factory()->ofType($type)->create();
+        ProductVariant::factory()->create(['product_id' => $product->id]);
+
+        // Wert von früher, danach wurde die Reichweite auf Varianten umgestellt.
+        $product->attributeValues()->create(['attribute_id' => $attribute->id, 'value' => 'alt']);
+        $attribute->update(['applies_to' => 'variant']);
+
+        $this->actingAs($this->admin)
+            ->get(route('products.show', $product))
+            ->assertInertia(fn ($page) => $page
+                ->where('variants.0.resolved_attribute_values', []));
     }
 
     /**

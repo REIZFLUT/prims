@@ -293,6 +293,74 @@ class ProductDefinitionsAttributeTest extends TestCase
         $this->assertNull($attribute->fresh());
     }
 
+    public function test_type_cannot_change_while_values_exist()
+    {
+        $admin = User::factory()->admin()->create();
+        $attribute = ProductAttribute::factory()->create(['key' => 'werkstoff', 'label' => 'Werkstoff', 'type' => 'text']);
+
+        ProductAttributeValue::factory()->create([
+            'product_id' => Product::factory()->create()->id,
+            'attribute_id' => $attribute->id,
+            'value' => 'Stahl',
+        ]);
+
+        $payload = [
+            'key' => 'werkstoff',
+            'label' => 'Werkstoff',
+            'applies_to' => 'product',
+        ];
+
+        $this->actingAs($admin)
+            ->put(route('admin.product-attributes.update', $attribute), [...$payload, 'type' => 'integer'])
+            ->assertSessionHasErrors(['type' => 'Der Typ lässt sich nicht ändern, solange 1 Produkt Werte für dieses Attribut hat.']);
+
+        $this->assertSame('text', $attribute->fresh()->type);
+
+        // Text und Langtext bleiben austauschbar.
+        $this->actingAs($admin)
+            ->put(route('admin.product-attributes.update', $attribute), [...$payload, 'type' => 'textarea'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('textarea', $attribute->fresh()->type);
+    }
+
+    public function test_keys_must_be_lowercase_identifiers_and_sort_order_may_be_left_out()
+    {
+        $admin = User::factory()->admin()->create();
+        $attribute = ProductAttribute::factory()->create(['sort_order' => 4]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.product-attributes.store'), [
+                'key' => 'Farbe Außen',
+                'label' => 'Farbe außen',
+                'type' => 'text',
+                'applies_to' => 'product',
+            ])
+            ->assertSessionHasErrors('key');
+
+        $this->actingAs($admin)
+            ->post(route('admin.product-attributes.store'), [
+                'key' => 'masse',
+                'label' => 'Maße',
+                'type' => 'table',
+                'applies_to' => 'product',
+                'options' => ['columns' => [['key' => 'breite.cm', 'label' => 'Breite', 'type' => 'integer']]],
+            ])
+            ->assertSessionHasErrors('options.columns.0.key');
+
+        $this->actingAs($admin)
+            ->put(route('admin.product-attributes.update', $attribute), [
+                'key' => $attribute->key,
+                'label' => 'Neu',
+                'type' => $attribute->type,
+                'applies_to' => 'product',
+                'sort_order' => null,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(4, $attribute->fresh()->sort_order);
+    }
+
     public function test_attribute_order_is_saved_through_the_reorder_route()
     {
         $admin = User::factory()->admin()->create();

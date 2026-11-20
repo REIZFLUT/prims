@@ -22,6 +22,7 @@ import { Label } from '@/components/ui/label';
 import { usePermissions } from '@/hooks/use-permissions';
 import { index as attributesIndex } from '@/routes/admin/product-attributes';
 import { index } from '@/routes/admin/product-types';
+import { slugify } from '@/lib/slug';
 
 type ManagedType = {
     id: number;
@@ -549,15 +550,6 @@ function hasSameIds(a: number[], b: number[]): boolean {
     const sortedB = [...b].sort((left, right) => left - right);
 
     return sortedA.every((id, position) => id === sortedB[position]);
-}
-
-function slugify(value: string): string {
-    return value
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]+/g, '_')
-        .replace(/^_+|_+$/g, '');
 }
 
 ProductTypesIndex.layout = {

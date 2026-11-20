@@ -34,6 +34,7 @@ import {
 } from '@/components/ui/select';
 import { usePermissions } from '@/hooks/use-permissions';
 import { index } from '@/routes/admin/product-attributes';
+import { slugify } from '@/lib/slug';
 
 type AttributeGroup = {
     id: number;
@@ -1188,15 +1189,6 @@ function lines(value: string): string[] {
         .split('\n')
         .map((line) => line.trim())
         .filter(Boolean);
-}
-
-function slugify(value: string): string {
-    return value
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]+/g, '_')
-        .replace(/^_+|_+$/g, '');
 }
 
 ProductAttributesIndex.layout = {

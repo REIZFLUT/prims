@@ -38,6 +38,8 @@
     "The product type is still used by :count product.|The product type is still used by :count products.": "Der Basistyp wird noch von :count Produkt verwendet.|Der Basistyp wird noch von :count Produkten verwendet.",
     "Type assignments removed: :count": "Zuordnungen zu Basistypen entfernt: :count",
     "Unknown column :key.": "Unbekannte Spalte :key.",
+    ":attribute, row :row": ":attribute, Zeile :row",
+    "The type cannot be changed while :count product has values for this attribute.|The type cannot be changed while :count products have values for this attribute.": "Der Typ lässt sich nicht ändern, solange :count Produkt Werte für dieses Attribut hat.|Der Typ lässt sich nicht ändern, solange :count Produkte Werte für dieses Attribut haben.",
     "Variant :name created.": "Variante :name angelegt.",
     "Variant :name deleted.": "Variante :name gelöscht.",
     "Variant :name saved.": "Variante :name gespeichert.",

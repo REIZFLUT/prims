@@ -169,7 +169,7 @@ class ProductVariantControllerTest extends TestCase
         $product = Product::factory()->ofType($type)->create();
         $variant = ProductVariant::factory()->create(['product_id' => $product->id]);
 
-        $this->putVariantValue($product, $variant, $attribute, 'drei')->assertSessionHasErrors('value');
+        $this->putVariantValue($product, $variant, $attribute, 'drei')->assertSessionHasErrors("values.{$attribute->id}");
         $this->assertSame(0, $variant->attributeValues()->count());
 
         $this->putVariantValue($product, $variant, $attribute, 3)->assertSessionHasNoErrors();

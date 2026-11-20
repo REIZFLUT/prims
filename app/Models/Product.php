@@ -2,13 +2,13 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Carbon;
 
 /**
  * Ein Produkt — globale Stammdaten, anders als in ArchStudio ohne Projektbezug.
@@ -23,8 +23,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $sku
  * @property string|null $description
  * @property int $sort_order
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $updated_at
  * @property-read ProductType|null $type
  */
 #[Fillable(['product_type_id', 'name', 'sku', 'description', 'sort_order'])]

@@ -46,7 +46,12 @@ class ProductAttributeGroupController extends Controller
      */
     public function update(Request $request, ProductAttributeGroup $group): RedirectResponse
     {
-        $group->update($request->validate($this->rules($group)));
+        // Ohne Angabe bleibt die Reihenfolge, wie sie ist (die Spalte ist NOT NULL).
+        $group->update(array_filter(
+            $request->validate($this->rules($group)),
+            fn (mixed $value, string $field): bool => $field !== 'sort_order' || $value !== null,
+            ARRAY_FILTER_USE_BOTH,
+        ));
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -111,7 +116,7 @@ class ProductAttributeGroupController extends Controller
     private function rules(?ProductAttributeGroup $group = null): array
     {
         return [
-            'key' => ['required', 'string', 'max:255', Rule::unique('product_attribute_groups', 'key')->ignore($group)],
+            'key' => ['required', 'string', 'max:255', 'regex:/^[a-z0-9_]+$/', Rule::unique('product_attribute_groups', 'key')->ignore($group)],
             'label' => ['required', 'string', 'max:255'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
         ];

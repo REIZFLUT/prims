@@ -296,42 +296,40 @@ function VariantSelector({
 }
 
 /**
- * Die Fehler des Servers auf Felder abbilden. Beim Skalarwert nennt der
- * Fehlerbeutel nur `value` (ohne Attribut-id), Tabellenzellen dagegen
- * `value.<zeile>.<spalte>`. Eine Zelle lässt sich deshalb nur dann sicher
- * markieren, wenn das Raster genau ein Tabellenattribut enthält; sonst bleibt
- * es beim Sammelhinweis über alle Meldungen.
+ * Die Fehler des Servers auf Felder abbilden. Der Server meldet einen Wert
+ * unter `values.<attribut-id>`, eine Tabellenzelle unter
+ * `values.<attribut-id>.<zeile>.<spalte>`.
  */
-function useCellErrors(
-    errors: Record<string, string>,
-    attributes: ProductAttribute[],
-): Record<number, Record<string, string>> {
+function useAttributeErrors(errors: Record<string, string>): {
+    fieldErrors: Record<number, string>;
+    cellErrors: Record<number, Record<string, string>>;
+} {
     return useMemo(() => {
-        const map: Record<number, Record<string, string>> = {};
-        const tables = attributes.filter(
-            (attribute) => attribute.type === 'table',
-        );
-
-        if (tables.length !== 1) {
-            return map;
-        }
-
-        const cells: Record<string, string> = {};
+        const fieldErrors: Record<number, string> = {};
+        const cellErrors: Record<number, Record<string, string>> = {};
 
         Object.entries(errors).forEach(([key, message]) => {
-            const match = /^value\.(\d+)\.(.+)$/.exec(key);
+            const cell = /^values\.(\d+)\.(\d+)\.(.+)$/.exec(key);
 
-            if (match) {
-                cells[`${match[1]}.${match[2]}`] = message;
+            if (cell) {
+                const id = Number(cell[1]);
+                cellErrors[id] = {
+                    ...cellErrors[id],
+                    [`${cell[2]}.${cell[3]}`]: message,
+                };
+
+                return;
+            }
+
+            const field = /^values\.(\d+)(?:\.\d+)?$/.exec(key);
+
+            if (field) {
+                fieldErrors[Number(field[1])] ??= message;
             }
         });
 
-        if (Object.keys(cells).length > 0) {
-            map[tables[0].id] = cells;
-        }
-
-        return map;
-    }, [errors, attributes]);
+        return { fieldErrors, cellErrors };
+    }, [errors]);
 }
 
 /** Die gespeicherten Produktwerte als Rasterwerte. */
@@ -407,7 +405,7 @@ export function ProductAttributesPanel({
             ),
         [attributes],
     );
-    const cellErrors = useCellErrors(errors, attributes);
+    const { fieldErrors, cellErrors } = useAttributeErrors(errors);
 
     const save = () => {
         setSaving(true);
@@ -452,6 +450,7 @@ export function ProductAttributesPanel({
                 onChange={setValue}
                 canWrite={canWrite}
                 readOnlyIds={variantOnlyIds}
+                errors={fieldErrors}
                 cellErrors={cellErrors}
             />
 
@@ -694,7 +693,7 @@ export function VariantAttributesPanel({
         );
     };
 
-    const cellErrors = useCellErrors(errors, attributes);
+    const { fieldErrors, cellErrors } = useAttributeErrors(errors);
 
     if (attributes.length === 0) {
         return (
@@ -727,6 +726,7 @@ export function VariantAttributesPanel({
                 overrideActive={ownValues}
                 onActivateOverride={activateOverride}
                 onReset={resetOverride}
+                errors={fieldErrors}
                 cellErrors={cellErrors}
             />
 
