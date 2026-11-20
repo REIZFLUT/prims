@@ -1,7 +1,16 @@
+export type RoleSummary = {
+    id: number;
+    name: string;
+    full_access: boolean;
+};
+
 export type User = {
     id: number;
     name: string;
     email: string;
+    role_id: number | null;
+    is_active: boolean;
+    role?: RoleSummary | null;
     avatar?: string;
     email_verified_at: string | null;
     two_factor_enabled?: boolean;
@@ -12,6 +21,8 @@ export type User = {
 
 export type Auth = {
     user: User;
+    /** Rechte "<bereich>.<ability>" aus der Rolle, siehe config/permissions.php. */
+    permissions: string[];
 };
 
 export type Passkey = {
