@@ -84,32 +84,32 @@ Modelle: `ProductType` (`groups()`, `attributes()`, `products()`), `ProductAttri
 
 ## Routen und Rechte (fertig, nicht ändern)
 
-| Route (Name) | Recht |
-|---|---|
-| `GET products` (`products.index`) | `products.view` |
-| `POST products` (`products.store`) | `products.create` |
-| `GET products/{product}` (`products.show`) | `products.view` |
-| `PUT products/{product}` (`products.update`) | `products.update` |
-| `DELETE products/{product}` (`products.destroy`) | `products.delete` |
-| `PUT products/{product}/attributes` (`products.attributes`) | `products.update` |
-| `POST products/{product}/variants` (`products.variants.store`) | `products.create` |
-| `PUT products/{product}/variants/{variant}` (`products.variants.update`) | `products.update` |
-| `DELETE products/{product}/variants/{variant}` (`products.variants.destroy`) | `products.delete` |
-| `PUT products/{product}/variants/{variant}/attributes` (`products.variants.attributes`) | `products.update` |
-| `GET admin/product-types` (`admin.product-types.index`) | `product_definitions.view` |
-| `POST admin/product-types` (`admin.product-types.store`) | `product_definitions.create` |
-| `PUT admin/product-types/{type}` (`admin.product-types.update`) | `product_definitions.update` |
-| `DELETE admin/product-types/{type}` (`admin.product-types.destroy`) | `product_definitions.delete` |
-| `PUT admin/product-types/{type}/assignments` (`admin.product-types.assignments`) | `product_definitions.update` |
-| `GET admin/product-attributes` (`admin.product-attributes.index`) | `product_definitions.view` |
-| `POST admin/product-attributes` (`admin.product-attributes.store`) | `product_definitions.create` |
-| `POST admin/product-attributes/reorder` (`admin.product-attributes.reorder`) | `product_definitions.update` |
-| `PUT admin/product-attributes/{attribute}` (`admin.product-attributes.update`) | `product_definitions.update` |
-| `DELETE admin/product-attributes/{attribute}` (`admin.product-attributes.destroy`) | `product_definitions.delete` |
-| `POST admin/product-attribute-groups` (`admin.product-attribute-groups.store`) | `product_definitions.create` |
-| `POST admin/product-attribute-groups/reorder` (`…reorder`) | `product_definitions.update` |
-| `PUT admin/product-attribute-groups/{group}` (`…update`) | `product_definitions.update` |
-| `DELETE admin/product-attribute-groups/{group}` (`…destroy`) | `product_definitions.delete` |
+| Route (Name)                                                                            | Recht                        |
+| --------------------------------------------------------------------------------------- | ---------------------------- |
+| `GET products` (`products.index`)                                                       | `products.view`              |
+| `POST products` (`products.store`)                                                      | `products.create`            |
+| `GET products/{product}` (`products.show`)                                              | `products.view`              |
+| `PUT products/{product}` (`products.update`)                                            | `products.update`            |
+| `DELETE products/{product}` (`products.destroy`)                                        | `products.delete`            |
+| `PUT products/{product}/attributes` (`products.attributes`)                             | `products.update`            |
+| `POST products/{product}/variants` (`products.variants.store`)                          | `products.create`            |
+| `PUT products/{product}/variants/{variant}` (`products.variants.update`)                | `products.update`            |
+| `DELETE products/{product}/variants/{variant}` (`products.variants.destroy`)            | `products.delete`            |
+| `PUT products/{product}/variants/{variant}/attributes` (`products.variants.attributes`) | `products.update`            |
+| `GET admin/product-types` (`admin.product-types.index`)                                 | `product_definitions.view`   |
+| `POST admin/product-types` (`admin.product-types.store`)                                | `product_definitions.create` |
+| `PUT admin/product-types/{type}` (`admin.product-types.update`)                         | `product_definitions.update` |
+| `DELETE admin/product-types/{type}` (`admin.product-types.destroy`)                     | `product_definitions.delete` |
+| `PUT admin/product-types/{type}/assignments` (`admin.product-types.assignments`)        | `product_definitions.update` |
+| `GET admin/product-attributes` (`admin.product-attributes.index`)                       | `product_definitions.view`   |
+| `POST admin/product-attributes` (`admin.product-attributes.store`)                      | `product_definitions.create` |
+| `POST admin/product-attributes/reorder` (`admin.product-attributes.reorder`)            | `product_definitions.update` |
+| `PUT admin/product-attributes/{attribute}` (`admin.product-attributes.update`)          | `product_definitions.update` |
+| `DELETE admin/product-attributes/{attribute}` (`admin.product-attributes.destroy`)      | `product_definitions.delete` |
+| `POST admin/product-attribute-groups` (`admin.product-attribute-groups.store`)          | `product_definitions.create` |
+| `POST admin/product-attribute-groups/reorder` (`…reorder`)                              | `product_definitions.update` |
+| `PUT admin/product-attribute-groups/{group}` (`…update`)                                | `product_definitions.update` |
+| `DELETE admin/product-attribute-groups/{group}` (`…destroy`)                            | `product_definitions.delete` |
 
 ## Prop- und Payload-Vertrag
 
@@ -117,9 +117,19 @@ Modelle: `ProductType` (`groups()`, `attributes()`, `products()`), `ProductAttri
 
 ```json
 {
-  "products": [{"id": 1, "product_type_id": 2, "name": "…", "sku": null, "description": null,
-                "sort_order": 0, "variants_count": 3, "type": {"id": 2, "label": "…"}}],
-  "productTypes": [{"id": 2, "key": "…", "label": "…"}]
+    "products": [
+        {
+            "id": 1,
+            "product_type_id": 2,
+            "name": "…",
+            "sku": null,
+            "description": null,
+            "sort_order": 0,
+            "variants_count": 3,
+            "type": { "id": 2, "label": "…" }
+        }
+    ],
+    "productTypes": [{ "id": 2, "key": "…", "label": "…" }]
 }
 ```
 
@@ -127,16 +137,44 @@ Modelle: `ProductType` (`groups()`, `attributes()`, `products()`), `ProductAttri
 
 ```json
 {
-  "product": {"id": 1, "product_type_id": 2, "name": "…", "sku": null, "description": null,
-              "sort_order": 0, "type": {"id": 2, "label": "…"}},
-  "attributeGroups": [{"id": 5, "key": "…", "label": "…", "sort_order": 0}],
-  "attributes": [{"id": 9, "group_id": 5, "key": "…", "label": "…", "description": null,
-                  "type": "select", "options": ["a", "b"], "unit": null,
-                  "applies_to": "product", "sort_order": 0}],
-  "attributeValues": {"9": "a"},
-  "variants": [{"id": 4, "product_id": 1, "name": "…", "sku": null, "sort_order": 0,
-                "resolved_attribute_values": {"9": {"value": "b", "inherited": false}}}],
-  "attributeTypes": {"text": "Text", "select": "Auswahl"}
+    "product": {
+        "id": 1,
+        "product_type_id": 2,
+        "name": "…",
+        "sku": null,
+        "description": null,
+        "sort_order": 0,
+        "type": { "id": 2, "label": "…" }
+    },
+    "attributeGroups": [{ "id": 5, "key": "…", "label": "…", "sort_order": 0 }],
+    "attributes": [
+        {
+            "id": 9,
+            "group_id": 5,
+            "key": "…",
+            "label": "…",
+            "description": null,
+            "type": "select",
+            "options": ["a", "b"],
+            "unit": null,
+            "applies_to": "product",
+            "sort_order": 0
+        }
+    ],
+    "attributeValues": { "9": "a" },
+    "variants": [
+        {
+            "id": 4,
+            "product_id": 1,
+            "name": "…",
+            "sku": null,
+            "sort_order": 0,
+            "resolved_attribute_values": {
+                "9": { "value": "b", "inherited": false }
+            }
+        }
+    ],
+    "attributeTypes": { "text": "Text", "select": "Auswahl" }
 }
 ```
 
@@ -144,11 +182,30 @@ Modelle: `ProductType` (`groups()`, `attributes()`, `products()`), `ProductAttri
 
 ```json
 {
-  "types": [{"id": 2, "key": "…", "label": "…", "description": null, "sort_order": 0,
-             "products_count": 0, "group_ids": [5], "attribute_ids": [9]}],
-  "groups": [{"id": 5, "key": "…", "label": "…", "sort_order": 0}],
-  "attributes": [{"id": 9, "group_id": 5, "key": "…", "label": "…", "type": "select",
-                  "applies_to": "product", "sort_order": 0}]
+    "types": [
+        {
+            "id": 2,
+            "key": "…",
+            "label": "…",
+            "description": null,
+            "sort_order": 0,
+            "products_count": 0,
+            "group_ids": [5],
+            "attribute_ids": [9]
+        }
+    ],
+    "groups": [{ "id": 5, "key": "…", "label": "…", "sort_order": 0 }],
+    "attributes": [
+        {
+            "id": 9,
+            "group_id": 5,
+            "key": "…",
+            "label": "…",
+            "type": "select",
+            "applies_to": "product",
+            "sort_order": 0
+        }
+    ]
 }
 ```
 

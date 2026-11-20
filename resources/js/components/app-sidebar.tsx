@@ -1,5 +1,12 @@
 import { Link } from '@inertiajs/react';
-import { LayoutGrid, ListTree, Package, ShieldCheck, Shapes, Users } from 'lucide-react';
+import {
+    LayoutGrid,
+    ListTree,
+    Package,
+    ShieldCheck,
+    Shapes,
+    Users,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -43,10 +50,22 @@ export function AppSidebar() {
             ? [{ title: 'Rollen', href: rolesIndex(), icon: ShieldCheck }]
             : []),
         ...(can('product_definitions.view')
-            ? [{ title: 'Produkt-Basistypen', href: productTypesIndex(), icon: Shapes }]
+            ? [
+                  {
+                      title: 'Produkt-Basistypen',
+                      href: productTypesIndex(),
+                      icon: Shapes,
+                  },
+              ]
             : []),
         ...(can('product_definitions.view')
-            ? [{ title: 'Produkt-Attribute', href: productAttributesIndex(), icon: ListTree }]
+            ? [
+                  {
+                      title: 'Produkt-Attribute',
+                      href: productAttributesIndex(),
+                      icon: ListTree,
+                  },
+              ]
             : []),
     ];
 
