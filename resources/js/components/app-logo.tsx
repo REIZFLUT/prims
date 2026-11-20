@@ -20,7 +20,7 @@ const useStyles = makeStyles({
         color: tokens.colorNeutralForegroundOnBrand,
         flexShrink: 0,
     },
-    icon: { width: '20px', height: '20px', fill: 'currentColor' },
+    icon: { width: '24px', height: '24px' },
 });
 
 export default function AppLogo() {

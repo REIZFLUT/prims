@@ -44,7 +44,7 @@ const useStyles = makeStyles({
         color: tokens.colorNeutralForegroundOnBrand,
         marginBottom: tokens.spacingVerticalS,
     },
-    icon: { width: '26px', height: '26px', fill: 'currentColor' },
+    icon: { width: '32px', height: '32px' },
     description: { color: tokens.colorNeutralForeground3 },
 });
 
