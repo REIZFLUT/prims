@@ -37,6 +37,10 @@ return [
     'areas' => [
         'users' => 'Benutzer',
         'roles' => 'Rollen',
+        // Globale Stammdaten: Produkte, ihre Varianten und die Attributwerte.
+        'products' => 'Produkte',
+        // Was ein Produkt an Feldern hat: Basistypen samt Zuordnung, Gruppen, Attribute.
+        'product_definitions' => 'Produkt-Definitionen',
     ],
 
 ];
