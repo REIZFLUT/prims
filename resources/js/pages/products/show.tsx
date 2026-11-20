@@ -13,7 +13,6 @@ import {
     MenuPopover,
     MenuTrigger,
     ToolbarButton,
-    ToolbarDivider,
     makeStyles,
     mergeClasses,
     tokens,
@@ -224,33 +223,6 @@ export default function ProductShow({
 
                 <Surface>
                     <CommandBar divided={false}>
-                        {can('products.create') && (
-                            <ToolbarButton
-                                appearance="primary"
-                                icon={<Add20Regular />}
-                                onClick={() => setVariantDialog('new')}
-                            >
-                                Neue Variante
-                            </ToolbarButton>
-                        )}
-                        {canWrite && (
-                            <ToolbarButton
-                                icon={<Edit20Regular />}
-                                onClick={() => setEditingProduct(true)}
-                                data-test="edit-product-button"
-                            >
-                                Produkt bearbeiten
-                            </ToolbarButton>
-                        )}
-                        {can('products.delete') && (
-                            <ToolbarButton
-                                icon={<Delete20Regular />}
-                                onClick={() => setDeletingProduct(true)}
-                            >
-                                Produkt löschen
-                            </ToolbarButton>
-                        )}
-                        <ToolbarDivider />
                         <ToolbarButton
                             icon={<ArrowLeft20Regular />}
                             onClick={() => router.visit(index.url())}
@@ -268,6 +240,8 @@ export default function ProductShow({
                         onCreate={() => setVariantDialog('new')}
                         onEdit={setVariantDialog}
                         onDelete={setDeletingVariant}
+                        onEditProduct={() => setEditingProduct(true)}
+                        onDeleteProduct={() => setDeletingProduct(true)}
                     />
 
                     <Card className={styles.panel}>
@@ -325,7 +299,67 @@ export default function ProductShow({
     );
 }
 
-/** Auswahl links: Basisprodukt und Varianten, mit Anlegen/Umbenennen/Löschen. */
+/**
+ * Das „…“-Menü hinter dem Basisprodukt bzw. einer Variante: Stammdaten
+ * (Name, SKU …) bearbeiten und löschen.
+ */
+function ItemMenu({
+    name,
+    canWrite,
+    canDelete,
+    onStammdaten,
+    onDelete,
+    test,
+}: {
+    name: string;
+    canWrite: boolean;
+    canDelete: boolean;
+    onStammdaten: () => void;
+    onDelete: () => void;
+    test: string;
+}) {
+    if (!canWrite && !canDelete) {
+        return null;
+    }
+
+    return (
+        <Menu positioning="below-end">
+            <MenuTrigger disableButtonEnhancement>
+                <Button
+                    appearance="subtle"
+                    size="small"
+                    icon={<MoreHorizontal20Regular />}
+                    aria-label={`Aktionen für ${name}`}
+                    data-test={`${test}-menu`}
+                />
+            </MenuTrigger>
+            <MenuPopover>
+                <MenuList>
+                    {canWrite && (
+                        <MenuItem
+                            icon={<Edit20Regular />}
+                            onClick={onStammdaten}
+                            data-test={`${test}-stammdaten`}
+                        >
+                            Stammdaten
+                        </MenuItem>
+                    )}
+                    {canDelete && (
+                        <MenuItem
+                            icon={<Delete20Regular />}
+                            onClick={onDelete}
+                            data-test={`${test}-delete`}
+                        >
+                            Löschen
+                        </MenuItem>
+                    )}
+                </MenuList>
+            </MenuPopover>
+        </Menu>
+    );
+}
+
+/** Auswahl links: Basisprodukt und Varianten, je mit Stammdaten und Löschen. */
 function VariantSelector({
     variants,
     selectedVariantId,
@@ -333,6 +367,8 @@ function VariantSelector({
     onCreate,
     onEdit,
     onDelete,
+    onEditProduct,
+    onDeleteProduct,
 }: {
     variants: Variant[];
     selectedVariantId: number | null;
@@ -340,6 +376,8 @@ function VariantSelector({
     onCreate: () => void;
     onEdit: (variant: Variant) => void;
     onDelete: (variant: Variant) => void;
+    onEditProduct: () => void;
+    onDeleteProduct: () => void;
 }) {
     const styles = useStyles();
     const { can } = usePermissions();
@@ -365,6 +403,14 @@ function VariantSelector({
                 >
                     Basisprodukt
                 </Button>
+                <ItemMenu
+                    name="Basisprodukt"
+                    canWrite={canWrite}
+                    canDelete={canDelete}
+                    onStammdaten={onEditProduct}
+                    onDelete={onDeleteProduct}
+                    test="product"
+                />
             </div>
 
             <div className={styles.section}>
@@ -407,42 +453,14 @@ function VariantSelector({
                                 {variant.name}
                             </Button>
 
-                            {(canWrite || canDelete) && (
-                                <Menu positioning="below-end">
-                                    <MenuTrigger disableButtonEnhancement>
-                                        <Button
-                                            appearance="subtle"
-                                            size="small"
-                                            icon={<MoreHorizontal20Regular />}
-                                            aria-label={`Aktionen für ${variant.name}`}
-                                        />
-                                    </MenuTrigger>
-                                    <MenuPopover>
-                                        <MenuList>
-                                            {canWrite && (
-                                                <MenuItem
-                                                    icon={<Edit20Regular />}
-                                                    onClick={() =>
-                                                        onEdit(variant)
-                                                    }
-                                                >
-                                                    Umbenennen
-                                                </MenuItem>
-                                            )}
-                                            {canDelete && (
-                                                <MenuItem
-                                                    icon={<Delete20Regular />}
-                                                    onClick={() =>
-                                                        onDelete(variant)
-                                                    }
-                                                >
-                                                    Löschen
-                                                </MenuItem>
-                                            )}
-                                        </MenuList>
-                                    </MenuPopover>
-                                </Menu>
-                            )}
+                            <ItemMenu
+                                name={variant.name}
+                                canWrite={canWrite}
+                                canDelete={canDelete}
+                                onStammdaten={() => onEdit(variant)}
+                                onDelete={() => onDelete(variant)}
+                                test={`variant-${variant.id}`}
+                            />
                         </div>
                     ))}
                 </div>
@@ -952,7 +970,7 @@ function VariantDialog({
 
     return (
         <FormPanel
-            title={variant ? 'Variante umbenennen' : 'Neue Variante'}
+            title={variant ? `Stammdaten: ${variant.name}` : 'Neue Variante'}
             description="Eine Variante hat eigene Attributwerte und erbt die übrigen vom Produkt."
             submitLabel={variant ? 'Speichern' : 'Anlegen'}
             processing={form.processing}

@@ -87,7 +87,7 @@ export function ProductDialog({
 
     return (
         <FormPanel
-            title={product ? 'Produkt bearbeiten' : 'Produkt anlegen'}
+            title={product ? `Stammdaten: ${product.name}` : 'Produkt anlegen'}
             description={
                 product
                     ? 'Name, SKU und Beschreibung des Produkts. Die Attributwerte stehen in der Produktmaske.'
