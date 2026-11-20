@@ -1,53 +1,71 @@
 import { Form } from '@inertiajs/react';
-import { REGEXP_ONLY_DIGITS } from 'input-otp';
-import { Check, Copy, ScanLine } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import AlertError from '@/components/alert-error';
-import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
 import {
+    Button,
     Dialog,
+    DialogBody,
     DialogContent,
-    DialogDescription,
-    DialogHeader,
+    DialogSurface,
     DialogTitle,
-} from '@/components/ui/dialog';
+    Divider,
+    Input,
+    Spinner,
+    Tooltip,
+    makeStyles,
+    tokens,
+} from '@fluentui/react-components';
 import {
-    InputOTP,
-    InputOTPGroup,
-    InputOTPSlot,
-} from '@/components/ui/input-otp';
-import { Spinner } from '@/components/ui/spinner';
-import { useAppearance } from '@/hooks/use-appearance';
+    Checkmark20Regular,
+    Copy20Regular,
+    QrCode24Regular,
+} from '@fluentui/react-icons';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import AlertError from '@/components/alert-error';
+import { OtpInput } from '@/components/fluent/otp-input';
+import InputError from '@/components/input-error';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { OTP_MAX_LENGTH } from '@/hooks/use-two-factor-auth';
 import { confirm } from '@/routes/two-factor';
 
-function GridScanIcon() {
-    return (
-        <div className="mb-3 rounded-full border border-border bg-card p-0.5 shadow-sm">
-            <div className="relative overflow-hidden rounded-full border border-border bg-muted p-2.5">
-                <div className="absolute inset-0 grid grid-cols-5 opacity-50">
-                    {Array.from({ length: 5 }, (_, i) => (
-                        <div
-                            key={`col-${i + 1}`}
-                            className="border-r border-border last:border-r-0"
-                        />
-                    ))}
-                </div>
-                <div className="absolute inset-0 grid grid-rows-5 opacity-50">
-                    {Array.from({ length: 5 }, (_, i) => (
-                        <div
-                            key={`row-${i + 1}`}
-                            className="border-b border-border last:border-b-0"
-                        />
-                    ))}
-                </div>
-                <ScanLine className="relative z-20 size-6 text-foreground" />
-            </div>
-        </div>
-    );
-}
+const useStyles = makeStyles({
+    surface: { maxWidth: '440px' },
+    content: {
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: tokens.spacingVerticalL,
+        textAlign: 'center',
+    },
+    badge: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: '48px',
+        height: '48px',
+        borderRadius: tokens.borderRadiusCircular,
+        backgroundColor: tokens.colorBrandBackground2,
+        color: tokens.colorBrandForeground1,
+    },
+    description: { color: tokens.colorNeutralForeground3, margin: 0 },
+    qr: {
+        width: '220px',
+        height: '220px',
+        padding: tokens.spacingHorizontalS,
+        borderRadius: tokens.borderRadiusLarge,
+        // Der QR-Code bleibt auch im Dunkelmodus schwarz auf weiß – so lesen
+        // ihn alle Apps zuverlässig.
+        backgroundColor: '#ffffff',
+        border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        '& svg': { width: '100%', height: '100%' },
+    },
+    full: { width: '100%' },
+    divider: { width: '100%', color: tokens.colorNeutralForeground3 },
+    key: { width: '100%', fontFamily: tokens.fontFamilyMonospace },
+    row: { display: 'flex', gap: tokens.spacingHorizontalM, width: '100%' },
+    grow: { flexGrow: 1 },
+});
 
 function TwoFactorSetupStep({
     qrCodeSvg,
@@ -62,77 +80,67 @@ function TwoFactorSetupStep({
     onNextStep: () => void;
     errors: string[];
 }) {
-    const { resolvedAppearance } = useAppearance();
+    const styles = useStyles();
     const [copiedText, copy] = useClipboard();
-    const IconComponent = copiedText === manualSetupKey ? Check : Copy;
+    const copied = copiedText === manualSetupKey;
+
+    if (errors?.length) {
+        return <AlertError errors={errors} />;
+    }
 
     return (
         <>
-            {errors?.length ? (
-                <AlertError errors={errors} />
+            <div className={styles.qr}>
+                {qrCodeSvg ? (
+                    <div
+                        className={styles.full}
+                        dangerouslySetInnerHTML={{ __html: qrCodeSvg }}
+                    />
+                ) : (
+                    <Spinner />
+                )}
+            </div>
+
+            <Button
+                appearance="primary"
+                className={styles.full}
+                onClick={onNextStep}
+            >
+                {buttonText}
+            </Button>
+
+            <Divider className={styles.divider}>
+                oder den Schlüssel von Hand eingeben
+            </Divider>
+
+            {manualSetupKey ? (
+                <Input
+                    className={styles.key}
+                    readOnly
+                    value={manualSetupKey}
+                    aria-label="Schlüssel"
+                    contentAfter={
+                        <Tooltip
+                            content={copied ? 'Kopiert' : 'Kopieren'}
+                            relationship="label"
+                        >
+                            <Button
+                                appearance="transparent"
+                                size="small"
+                                icon={
+                                    copied ? (
+                                        <Checkmark20Regular />
+                                    ) : (
+                                        <Copy20Regular />
+                                    )
+                                }
+                                onClick={() => copy(manualSetupKey)}
+                            />
+                        </Tooltip>
+                    }
+                />
             ) : (
-                <>
-                    <div className="mx-auto flex max-w-md overflow-hidden">
-                        <div className="mx-auto aspect-square w-64 rounded-lg border border-border">
-                            <div className="z-10 flex h-full w-full items-center justify-center p-5">
-                                {qrCodeSvg ? (
-                                    <div
-                                        className="aspect-square w-full rounded-lg bg-white p-2 [&_svg]:size-full"
-                                        dangerouslySetInnerHTML={{
-                                            __html: qrCodeSvg,
-                                        }}
-                                        style={{
-                                            filter:
-                                                resolvedAppearance === 'dark'
-                                                    ? 'invert(1) brightness(1.5)'
-                                                    : undefined,
-                                        }}
-                                    />
-                                ) : (
-                                    <Spinner />
-                                )}
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="flex w-full space-x-5">
-                        <Button className="w-full" onClick={onNextStep}>
-                            {buttonText}
-                        </Button>
-                    </div>
-
-                    <div className="relative flex w-full items-center justify-center">
-                        <div className="absolute inset-0 top-1/2 h-px w-full bg-border" />
-                        <span className="relative bg-card px-2 py-1">
-                            oder den Schlüssel von Hand eingeben
-                        </span>
-                    </div>
-
-                    <div className="flex w-full space-x-2">
-                        <div className="flex w-full items-stretch overflow-hidden rounded-xl border border-border">
-                            {!manualSetupKey ? (
-                                <div className="flex h-full w-full items-center justify-center bg-muted p-3">
-                                    <Spinner />
-                                </div>
-                            ) : (
-                                <>
-                                    <input
-                                        type="text"
-                                        readOnly
-                                        value={manualSetupKey}
-                                        className="h-full w-full bg-background p-3 text-foreground outline-none"
-                                    />
-                                    <button
-                                        onClick={() => copy(manualSetupKey)}
-                                        className="border-l border-border px-3 hover:bg-muted"
-                                    >
-                                        <IconComponent className="w-4" />
-                                    </button>
-                                </>
-                            )}
-                        </div>
-                    </div>
-                </>
+                <Spinner size="small" />
             )}
         </>
     );
@@ -145,14 +153,8 @@ function TwoFactorVerificationStep({
     onClose: () => void;
     onBack: () => void;
 }) {
+    const styles = useStyles();
     const [code, setCode] = useState<string>('');
-    const pinInputContainerRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        setTimeout(() => {
-            pinInputContainerRef.current?.querySelector('input')?.focus();
-        }, 0);
-    }, []);
 
     return (
         <Form
@@ -160,6 +162,7 @@ function TwoFactorVerificationStep({
             onSuccess={() => onClose()}
             resetOnError
             resetOnSuccess
+            className={styles.content}
         >
             {({
                 processing,
@@ -169,59 +172,44 @@ function TwoFactorVerificationStep({
                 errors?: { confirmTwoFactorAuthentication?: { code?: string } };
             }) => (
                 <>
-                    <div
-                        ref={pinInputContainerRef}
-                        className="relative w-full space-y-3"
-                    >
-                        <div className="flex w-full flex-col items-center space-y-3 py-2">
-                            <InputOTP
-                                id="otp"
-                                name="code"
-                                maxLength={OTP_MAX_LENGTH}
-                                onChange={setCode}
-                                disabled={processing}
-                                pattern={REGEXP_ONLY_DIGITS}
-                                autoFocus
-                            >
-                                <InputOTPGroup>
-                                    {Array.from(
-                                        { length: OTP_MAX_LENGTH },
-                                        (_, index) => (
-                                            <InputOTPSlot
-                                                key={index}
-                                                index={index}
-                                            />
-                                        ),
-                                    )}
-                                </InputOTPGroup>
-                            </InputOTP>
-                            <InputError
-                                message={
-                                    errors?.confirmTwoFactorAuthentication?.code
-                                }
-                            />
-                        </div>
+                    <div>
+                        <OtpInput
+                            name="code"
+                            value={code}
+                            onChange={setCode}
+                            disabled={processing}
+                            invalid={
+                                errors?.confirmTwoFactorAuthentication?.code !==
+                                undefined
+                            }
+                            autoFocus
+                        />
+                        <InputError
+                            message={
+                                errors?.confirmTwoFactorAuthentication?.code
+                            }
+                        />
+                    </div>
 
-                        <div className="flex w-full space-x-5">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                className="flex-1"
-                                onClick={onBack}
-                                disabled={processing}
-                            >
-                                Zurück
-                            </Button>
-                            <Button
-                                type="submit"
-                                className="flex-1"
-                                disabled={
-                                    processing || code.length < OTP_MAX_LENGTH
-                                }
-                            >
-                                Bestätigen
-                            </Button>
-                        </div>
+                    <div className={styles.row}>
+                        <Button
+                            type="button"
+                            className={styles.grow}
+                            onClick={onBack}
+                            disabled={processing}
+                        >
+                            Zurück
+                        </Button>
+                        <Button
+                            type="submit"
+                            appearance="primary"
+                            className={styles.grow}
+                            disabled={
+                                processing || code.length < OTP_MAX_LENGTH
+                            }
+                        >
+                            Bestätigen
+                        </Button>
                     </div>
                 </>
             )}
@@ -252,6 +240,7 @@ export default function TwoFactorSetupModal({
     fetchSetupData,
     errors,
 }: Props) {
+    const styles = useStyles();
     const [showVerificationStep, setShowVerificationStep] =
         useState<boolean>(false);
 
@@ -310,46 +299,45 @@ export default function TwoFactorSetupModal({
         handleClose();
     }, [requiresConfirmation, clearSetupData, handleClose]);
 
-    const fetchSetupDataRef = useRef(fetchSetupData);
-
-    useEffect(() => {
-        fetchSetupDataRef.current = fetchSetupData;
-    }, [fetchSetupData]);
-
     useEffect(() => {
         if (isOpen && !qrCodeSvg) {
-            void fetchSetupDataRef.current();
+            void fetchSetupData();
         }
-    }, [isOpen, qrCodeSvg]);
+    }, [isOpen, qrCodeSvg, fetchSetupData]);
 
     return (
-        <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
-            <DialogContent className="sm:max-w-md">
-                <DialogHeader className="flex items-center justify-center">
-                    <GridScanIcon />
-                    <DialogTitle>{modalConfig.title}</DialogTitle>
-                    <DialogDescription className="text-center">
-                        {modalConfig.description}
-                    </DialogDescription>
-                </DialogHeader>
+        <Dialog
+            open={isOpen}
+            onOpenChange={(_, data) => !data.open && handleClose()}
+        >
+            <DialogSurface className={styles.surface}>
+                <DialogBody>
+                    <DialogContent className={styles.content}>
+                        <span className={styles.badge}>
+                            <QrCode24Regular />
+                        </span>
+                        <DialogTitle>{modalConfig.title}</DialogTitle>
+                        <p className={styles.description}>
+                            {modalConfig.description}
+                        </p>
 
-                <div className="flex flex-col items-center space-y-5">
-                    {showVerificationStep ? (
-                        <TwoFactorVerificationStep
-                            onClose={handleClose}
-                            onBack={() => setShowVerificationStep(false)}
-                        />
-                    ) : (
-                        <TwoFactorSetupStep
-                            qrCodeSvg={qrCodeSvg}
-                            manualSetupKey={manualSetupKey}
-                            buttonText={modalConfig.buttonText}
-                            onNextStep={handleModalNextStep}
-                            errors={errors}
-                        />
-                    )}
-                </div>
-            </DialogContent>
+                        {showVerificationStep ? (
+                            <TwoFactorVerificationStep
+                                onClose={handleClose}
+                                onBack={() => setShowVerificationStep(false)}
+                            />
+                        ) : (
+                            <TwoFactorSetupStep
+                                qrCodeSvg={qrCodeSvg}
+                                manualSetupKey={manualSetupKey}
+                                buttonText={modalConfig.buttonText}
+                                onNextStep={handleModalNextStep}
+                                errors={errors}
+                            />
+                        )}
+                    </DialogContent>
+                </DialogBody>
+            </DialogSurface>
         </Dialog>
     );
 }

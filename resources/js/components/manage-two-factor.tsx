@@ -1,10 +1,12 @@
 import { Form } from '@inertiajs/react';
-import { ShieldCheck } from 'lucide-react';
+import { Body1, Button, makeStyles, tokens } from '@fluentui/react-components';
+import { ShieldCheckmark20Regular } from '@fluentui/react-icons';
 import { useEffect, useRef, useState } from 'react';
+import { DangerButton } from '@/components/fluent/danger-button';
+import { Stack } from '@/components/fluent/stack';
 import Heading from '@/components/heading';
 import TwoFactorRecoveryCodes from '@/components/two-factor-recovery-codes';
 import TwoFactorSetupModal from '@/components/two-factor-setup-modal';
-import { Button } from '@/components/ui/button';
 import { useTwoFactorAuth } from '@/hooks/use-two-factor-auth';
 import { disable, enable } from '@/routes/two-factor';
 
@@ -14,7 +16,12 @@ export type Props = {
     twoFactorEnabled?: boolean;
 };
 
+const useStyles = makeStyles({
+    muted: { color: tokens.colorNeutralForeground3 },
+});
+
 export default function ManageTwoFactor(props: Props) {
+    const styles = useStyles();
     const requiresConfirmation = props.requiresConfirmation ?? false;
     const twoFactorEnabled = props.twoFactorEnabled ?? false;
 
@@ -45,67 +52,66 @@ export default function ManageTwoFactor(props: Props) {
     }
 
     return (
-        <div className="space-y-6">
+        <Stack gap="l">
             <Heading
                 variant="small"
                 title="Zwei-Faktor-Anmeldung"
                 description="Zusätzlicher Code beim Anmelden"
             />
             {twoFactorEnabled ? (
-                <div className="flex flex-col items-start justify-start space-y-4">
-                    <p className="text-sm text-muted-foreground">
+                <Stack gap="l" align="start">
+                    <Body1 className={styles.muted}>
                         Beim Anmelden fragen wir zusätzlich einen Code ab, den
                         deine Authenticator-App (TOTP) auf dem Handy erzeugt.
-                    </p>
+                    </Body1>
 
-                    <div className="relative inline">
-                        <Form {...disable.form()}>
-                            {({ processing }) => (
-                                <Button
-                                    variant="destructive"
-                                    type="submit"
-                                    disabled={processing}
-                                >
-                                    2FA ausschalten
-                                </Button>
-                            )}
-                        </Form>
-                    </div>
+                    <Form {...disable.form()}>
+                        {({ processing }) => (
+                            <DangerButton type="submit" disabled={processing}>
+                                2FA ausschalten
+                            </DangerButton>
+                        )}
+                    </Form>
 
                     <TwoFactorRecoveryCodes
                         recoveryCodesList={recoveryCodesList}
                         fetchRecoveryCodes={fetchRecoveryCodes}
                         errors={errors}
                     />
-                </div>
+                </Stack>
             ) : (
-                <div className="flex flex-col items-start justify-start space-y-4">
-                    <p className="text-sm text-muted-foreground">
+                <Stack gap="l" align="start">
+                    <Body1 className={styles.muted}>
                         Mit Zwei-Faktor-Anmeldung fragen wir beim Anmelden
                         zusätzlich einen Code ab, den eine Authenticator-App
                         (TOTP) auf deinem Handy erzeugt.
-                    </p>
+                    </Body1>
 
-                    <div>
-                        {hasSetupData ? (
-                            <Button onClick={() => setShowSetupModal(true)}>
-                                <ShieldCheck />
-                                Einrichtung fortsetzen
-                            </Button>
-                        ) : (
-                            <Form
-                                {...enable.form()}
-                                onSuccess={() => setShowSetupModal(true)}
-                            >
-                                {({ processing }) => (
-                                    <Button type="submit" disabled={processing}>
-                                        2FA einschalten
-                                    </Button>
-                                )}
-                            </Form>
-                        )}
-                    </div>
-                </div>
+                    {hasSetupData ? (
+                        <Button
+                            appearance="primary"
+                            icon={<ShieldCheckmark20Regular />}
+                            onClick={() => setShowSetupModal(true)}
+                        >
+                            Einrichtung fortsetzen
+                        </Button>
+                    ) : (
+                        <Form
+                            {...enable.form()}
+                            onSuccess={() => setShowSetupModal(true)}
+                        >
+                            {({ processing }) => (
+                                <Button
+                                    type="submit"
+                                    appearance="primary"
+                                    disabled={processing}
+                                >
+                                    2FA einschalten
+                                </Button>
+                            )}
+                        </Form>
+                    )}
+                </Stack>
             )}
 
             <TwoFactorSetupModal
@@ -119,6 +125,6 @@ export default function ManageTwoFactor(props: Props) {
                 fetchSetupData={fetchSetupData}
                 errors={errors}
             />
-        </div>
+        </Stack>
     );
 }

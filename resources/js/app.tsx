@@ -1,12 +1,37 @@
+import { FluentProvider, makeStyles } from '@fluentui/react-components';
 import { createInertiaApp } from '@inertiajs/react';
-import { Toaster } from '@/components/ui/sonner';
+import type { ReactNode } from 'react';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { initializeTheme } from '@/hooks/use-appearance';
+import { initializeTheme, useAppearance } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { themeFor } from '@/lib/theme';
+import { AppToaster } from '@/lib/toast';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+
+const useStyles = makeStyles({
+    root: { minHeight: '100vh' },
+});
+
+/** Fluent-Theme (hell/dunkel nach „Darstellung“) und der Toaster der App. */
+function AppProviders({ children }: { children: ReactNode }) {
+    const styles = useStyles();
+    const { resolvedAppearance } = useAppearance();
+
+    return (
+        <FluentProvider
+            theme={themeFor(resolvedAppearance)}
+            className={styles.root}
+        >
+            <TooltipProvider delayDuration={0}>
+                {children}
+                <AppToaster />
+            </TooltipProvider>
+        </FluentProvider>
+    );
+}
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
@@ -22,17 +47,12 @@ void createInertiaApp({
     },
     strictMode: true,
     withApp(app) {
-        return (
-            <TooltipProvider delayDuration={0}>
-                {app}
-                <Toaster />
-            </TooltipProvider>
-        );
+        return <AppProviders>{app}</AppProviders>;
     },
     progress: {
-        color: '#4B5563',
+        color: '#0f6cbd',
     },
 });
 
-// This will set light / dark mode on load...
+// Hell/Dunkel sofort setzen (Klasse an <html> für den Hintergrund vor React).
 initializeTheme();

@@ -1,15 +1,16 @@
-import { KeyRound, Trash2 } from 'lucide-react';
-import { useState } from 'react';
-import { Button } from '@/components/ui/button';
 import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
+    Badge,
+    Body1,
+    Body1Strong,
+    Button,
+    Caption1,
+    Tooltip,
+    makeStyles,
+    tokens,
+} from '@fluentui/react-components';
+import { Delete20Regular, Key20Regular } from '@fluentui/react-icons';
+import { useState } from 'react';
+import { ConfirmDialog } from '@/components/fluent/confirm-dialog';
 import type { Passkey } from '@/types/auth';
 
 type Props = {
@@ -17,7 +18,43 @@ type Props = {
     onDelete: (id: number, onError: () => void) => void;
 };
 
+const useStyles = makeStyles({
+    row: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: tokens.spacingHorizontalL,
+        padding: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalL}`,
+        ':not(:last-child)': {
+            borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+        },
+    },
+    main: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: tokens.spacingHorizontalM,
+    },
+    icon: {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        width: '36px',
+        height: '36px',
+        borderRadius: tokens.borderRadiusMedium,
+        backgroundColor: tokens.colorNeutralBackground3,
+        color: tokens.colorNeutralForeground3,
+    },
+    title: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: tokens.spacingHorizontalS,
+    },
+    muted: { color: tokens.colorNeutralForeground3 },
+});
+
 export default function PasskeyItem({ passkey, onDelete }: Props) {
+    const styles = useStyles();
+    const [confirming, setConfirming] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
 
     const handleDelete = () => {
@@ -26,69 +63,51 @@ export default function PasskeyItem({ passkey, onDelete }: Props) {
     };
 
     return (
-        <div className="flex items-center justify-between border-b p-4 last:border-b-0">
-            <div className="flex items-center gap-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted">
-                    <KeyRound className="h-5 w-5 text-muted-foreground" />
-                </div>
-                <div className="space-y-1">
-                    <div className="flex items-center gap-2.5">
-                        <p className="font-medium tracking-tight">
-                            {passkey.name}
-                        </p>
+        <div className={styles.row}>
+            <div className={styles.main}>
+                <span className={styles.icon}>
+                    <Key20Regular />
+                </span>
+                <div>
+                    <div className={styles.title}>
+                        <Body1Strong>{passkey.name}</Body1Strong>
                         {passkey.authenticator && (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase ring-1 ring-border ring-inset">
+                            <Badge appearance="outline" color="informative">
                                 {passkey.authenticator}
-                            </span>
+                            </Badge>
                         )}
                     </div>
-                    <p className="text-sm text-muted-foreground">
+                    <Caption1 className={styles.muted}>
                         Hinzugefügt {passkey.created_at_diff}
-                        {passkey.last_used_at_diff && (
-                            <>
-                                <span className="mx-1 text-muted-foreground/50">
-                                    /
-                                </span>
-                                Zuletzt benutzt {passkey.last_used_at_diff}
-                            </>
-                        )}
-                    </p>
+                        {passkey.last_used_at_diff &&
+                            ` · Zuletzt benutzt ${passkey.last_used_at_diff}`}
+                    </Caption1>
                 </div>
             </div>
 
-            <Dialog>
-                <DialogTrigger asChild>
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                    >
-                        <Trash2 className="h-4 w-4" />
-                        <span className="sr-only">Entfernen</span>
-                    </Button>
-                </DialogTrigger>
-                <DialogContent>
-                    <DialogTitle>Passkey entfernen</DialogTitle>
-                    <DialogDescription>
-                        Passkey „{passkey.name}“ wirklich entfernen? Danach
-                        kannst du dich damit nicht mehr anmelden.
-                    </DialogDescription>
-                    <DialogFooter className="gap-2">
-                        <DialogClose asChild>
-                            <Button variant="secondary">Abbrechen</Button>
-                        </DialogClose>
-                        <Button
-                            variant="destructive"
-                            onClick={handleDelete}
-                            disabled={isDeleting}
-                        >
-                            {isDeleting
-                                ? 'Wird entfernt …'
-                                : 'Passkey entfernen'}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+            <Tooltip content="Passkey entfernen" relationship="label">
+                <Button
+                    appearance="subtle"
+                    icon={<Delete20Regular />}
+                    onClick={() => setConfirming(true)}
+                />
+            </Tooltip>
+
+            <ConfirmDialog
+                open={confirming}
+                title="Passkey entfernen"
+                confirmLabel={
+                    isDeleting ? 'Wird entfernt …' : 'Passkey entfernen'
+                }
+                processing={isDeleting}
+                onConfirm={handleDelete}
+                onClose={() => setConfirming(false)}
+            >
+                <Body1>
+                    Passkey „{passkey.name}“ wirklich entfernen? Danach kannst
+                    du dich damit nicht mehr anmelden.
+                </Body1>
+            </ConfirmDialog>
         </div>
     );
 }

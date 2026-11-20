@@ -2,7 +2,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import { Pencil, Plus, ShieldCheck, Trash2, Users } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import RoleController from '@/actions/App/Http/Controllers/Admin/RoleController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';

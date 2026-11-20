@@ -1,15 +1,24 @@
 import { Form } from '@inertiajs/react';
-import { Eye, EyeOff, LockKeyhole, RefreshCw } from 'lucide-react';
+import {
+    Body1,
+    Button,
+    Caption1,
+    Card,
+    CardHeader,
+    Skeleton,
+    SkeletonItem,
+    Subtitle2,
+    makeStyles,
+    tokens,
+} from '@fluentui/react-components';
+import {
+    ArrowSync20Regular,
+    Eye20Regular,
+    EyeOff20Regular,
+    LockClosed20Regular,
+} from '@fluentui/react-icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AlertError from '@/components/alert-error';
-import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
 import { regenerateRecoveryCodes } from '@/routes/two-factor';
 
 type Props = {
@@ -18,11 +27,37 @@ type Props = {
     errors: string[];
 };
 
+const useStyles = makeStyles({
+    card: { width: '100%', boxSizing: 'border-box' },
+    muted: { color: tokens.colorNeutralForeground3 },
+    actions: {
+        display: 'flex',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+        gap: tokens.spacingHorizontalM,
+    },
+    codes: {
+        display: 'grid',
+        gap: tokens.spacingVerticalXS,
+        padding: tokens.spacingHorizontalL,
+        borderRadius: tokens.borderRadiusMedium,
+        backgroundColor: tokens.colorNeutralBackground3,
+        fontFamily: tokens.fontFamilyMonospace,
+        fontSize: tokens.fontSizeBase300,
+    },
+    section: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: tokens.spacingVerticalM,
+    },
+});
+
 export default function TwoFactorRecoveryCodes({
     recoveryCodesList,
     fetchRecoveryCodes,
     errors,
 }: Props) {
+    const styles = useStyles();
     const [codesAreVisible, setCodesAreVisible] = useState<boolean>(false);
     const codesSectionRef = useRef<HTMLDivElement | null>(null);
     const canRegenerateCodes = recoveryCodesList.length > 0 && codesAreVisible;
@@ -50,116 +85,98 @@ export default function TwoFactorRecoveryCodes({
         }
     }, [recoveryCodesList.length, fetchRecoveryCodes]);
 
-    const RecoveryCodeIconComponent = codesAreVisible ? EyeOff : Eye;
-
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex gap-3">
-                    <LockKeyhole className="size-4" aria-hidden="true" />
-                    Wiederherstellungscodes
-                </CardTitle>
-                <CardDescription>
-                    Mit diesen Codes kommst du wieder in dein Konto, falls das
-                    Gerät mit der Authenticator-App verloren geht. Bewahre sie
-                    in einem Passwortmanager auf.
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                <div className="flex flex-col gap-3 select-none sm:flex-row sm:items-center sm:justify-between">
-                    <Button
-                        onClick={toggleCodesVisibility}
-                        className="w-fit"
-                        aria-expanded={codesAreVisible}
-                        aria-controls="recovery-codes-section"
-                    >
-                        <RecoveryCodeIconComponent
-                            className="size-4"
-                            aria-hidden="true"
-                        />
-                        {codesAreVisible ? 'Codes verbergen' : 'Codes anzeigen'}
-                    </Button>
+        <Card className={styles.card}>
+            <CardHeader
+                image={<LockClosed20Regular />}
+                header={<Subtitle2>Wiederherstellungscodes</Subtitle2>}
+                description={
+                    <Body1 className={styles.muted}>
+                        Mit diesen Codes kommst du wieder in dein Konto, falls
+                        das Gerät mit der Authenticator-App verloren geht.
+                        Bewahre sie in einem Passwortmanager auf.
+                    </Body1>
+                }
+            />
 
-                    {canRegenerateCodes && (
-                        <Form
-                            {...regenerateRecoveryCodes.form()}
-                            options={{ preserveScroll: true }}
-                            onSuccess={fetchRecoveryCodes}
-                        >
-                            {({ processing }) => (
-                                <Button
-                                    variant="secondary"
-                                    type="submit"
-                                    disabled={processing}
-                                    aria-describedby="regenerate-warning"
-                                >
-                                    <RefreshCw /> Neue Codes erzeugen
-                                </Button>
-                            )}
-                        </Form>
+            <div className={styles.actions}>
+                <Button
+                    onClick={toggleCodesVisibility}
+                    icon={
+                        codesAreVisible ? <EyeOff20Regular /> : <Eye20Regular />
+                    }
+                    aria-expanded={codesAreVisible}
+                    aria-controls="recovery-codes-section"
+                >
+                    {codesAreVisible ? 'Codes verbergen' : 'Codes anzeigen'}
+                </Button>
+
+                {canRegenerateCodes && (
+                    <Form
+                        {...regenerateRecoveryCodes.form()}
+                        options={{ preserveScroll: true }}
+                        onSuccess={fetchRecoveryCodes}
+                    >
+                        {({ processing }) => (
+                            <Button
+                                type="submit"
+                                appearance="subtle"
+                                icon={<ArrowSync20Regular />}
+                                disabled={processing}
+                                aria-describedby="regenerate-warning"
+                            >
+                                Neue Codes erzeugen
+                            </Button>
+                        )}
+                    </Form>
+                )}
+            </div>
+
+            {codesAreVisible && (
+                <div id="recovery-codes-section" className={styles.section}>
+                    {errors?.length ? (
+                        <AlertError errors={errors} />
+                    ) : (
+                        <>
+                            <div
+                                ref={codesSectionRef}
+                                className={styles.codes}
+                                role="list"
+                                aria-label="Wiederherstellungscodes"
+                            >
+                                {recoveryCodesList.length ? (
+                                    recoveryCodesList.map((code, index) => (
+                                        <div key={index} role="listitem">
+                                            {code}
+                                        </div>
+                                    ))
+                                ) : (
+                                    <Skeleton aria-label="Codes werden geladen">
+                                        {Array.from(
+                                            { length: 8 },
+                                            (_, index) => (
+                                                <SkeletonItem
+                                                    key={index}
+                                                    size={16}
+                                                />
+                                            ),
+                                        )}
+                                    </Skeleton>
+                                )}
+                            </div>
+
+                            <Caption1
+                                id="regenerate-warning"
+                                className={styles.muted}
+                            >
+                                Jeder Code funktioniert genau einmal und
+                                verfällt danach. Brauchst du neue, klicke oben
+                                auf „Neue Codes erzeugen“.
+                            </Caption1>
+                        </>
                     )}
                 </div>
-                <div
-                    id="recovery-codes-section"
-                    className={`relative overflow-hidden transition-all duration-300 ${codesAreVisible ? 'h-auto opacity-100' : 'h-0 opacity-0'}`}
-                    aria-hidden={!codesAreVisible}
-                >
-                    <div className="mt-3 space-y-3">
-                        {errors?.length ? (
-                            <AlertError errors={errors} />
-                        ) : (
-                            <>
-                                <div
-                                    ref={codesSectionRef}
-                                    className="grid gap-1 rounded-lg bg-muted p-4 font-mono text-sm"
-                                    role="list"
-                                    aria-label="Wiederherstellungscodes"
-                                >
-                                    {recoveryCodesList.length ? (
-                                        recoveryCodesList.map((code, index) => (
-                                            <div
-                                                key={index}
-                                                role="listitem"
-                                                className="select-text"
-                                            >
-                                                {code}
-                                            </div>
-                                        ))
-                                    ) : (
-                                        <div
-                                            className="space-y-2"
-                                            aria-label="Codes werden geladen"
-                                        >
-                                            {Array.from(
-                                                { length: 8 },
-                                                (_, index) => (
-                                                    <div
-                                                        key={index}
-                                                        className="h-4 animate-pulse rounded bg-muted-foreground/20"
-                                                        aria-hidden="true"
-                                                    />
-                                                ),
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
-
-                                <div className="text-xs text-muted-foreground select-none">
-                                    <p id="regenerate-warning">
-                                        Jeder Code funktioniert genau einmal und
-                                        verfällt danach. Brauchst du neue,
-                                        klicke oben auf{' '}
-                                        <span className="font-bold">
-                                            Neue Codes erzeugen
-                                        </span>
-                                        .
-                                    </p>
-                                </div>
-                            </>
-                        )}
-                    </div>
-                </div>
-            </CardContent>
+            )}
         </Card>
     );
 }

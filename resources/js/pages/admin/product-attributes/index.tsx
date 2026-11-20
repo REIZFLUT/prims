@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { DragEvent, FormEvent, ReactNode } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import ProductAttributeController from '@/actions/App/Http/Controllers/Admin/ProductAttributeController';
 import ProductAttributeGroupController from '@/actions/App/Http/Controllers/Admin/ProductAttributeGroupController';
 import Heading from '@/components/heading';

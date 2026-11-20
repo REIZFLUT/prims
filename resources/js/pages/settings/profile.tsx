@@ -1,10 +1,8 @@
 import { Form, Head, usePage } from '@inertiajs/react';
+import { Button, Field, Input } from '@fluentui/react-components';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
+import { useFormStyles } from '@/components/fluent/form-styles';
 import Heading from '@/components/heading';
-import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/profile';
 import type { Auth } from '@/types';
 
@@ -14,14 +12,13 @@ type PageProps = {
 
 export default function Profile() {
     const { auth } = usePage<PageProps>().props;
+    const styles = useFormStyles();
 
     return (
         <>
             <Head title="Profil" />
 
-            <h1 className="sr-only">Profil</h1>
-
-            <div className="space-y-6">
+            <div className={styles.form}>
                 <Heading
                     variant="small"
                     title="Profil"
@@ -33,51 +30,43 @@ export default function Profile() {
                     options={{
                         preserveScroll: true,
                     }}
-                    className="space-y-6"
+                    className={styles.form}
                 >
                     {({ processing, errors }) => (
                         <>
-                            <div className="grid gap-2">
-                                <Label htmlFor="name">Name</Label>
-
+                            <Field
+                                label="Name"
+                                required
+                                validationMessage={errors.name}
+                            >
                                 <Input
                                     id="name"
-                                    className="mt-1 block w-full"
                                     defaultValue={auth.user.name}
                                     name="name"
-                                    required
                                     autoComplete="name"
                                     placeholder="Vor- und Nachname"
                                 />
+                            </Field>
 
-                                <InputError
-                                    className="mt-2"
-                                    message={errors.name}
-                                />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">E-Mail-Adresse</Label>
-
+                            <Field
+                                label="E-Mail-Adresse"
+                                required
+                                validationMessage={errors.email}
+                            >
                                 <Input
                                     id="email"
                                     type="email"
-                                    className="mt-1 block w-full"
                                     defaultValue={auth.user.email}
                                     name="email"
-                                    required
                                     autoComplete="username"
                                     placeholder="E-Mail-Adresse"
                                 />
+                            </Field>
 
-                                <InputError
-                                    className="mt-2"
-                                    message={errors.email}
-                                />
-                            </div>
-
-                            <div className="flex items-center gap-4">
+                            <div className={styles.actions}>
                                 <Button
+                                    type="submit"
+                                    appearance="primary"
                                     disabled={processing}
                                     data-test="update-profile-button"
                                 >

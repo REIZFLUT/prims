@@ -11,6 +11,8 @@
         "types:check": "tsc --noEmit"
     },
     "dependencies": {
+        "@fluentui/react-components": "^9.75.2",
+        "@fluentui/react-icons": "^2.0.347",
         "@inertiajs/react": "^3.0.0",
         "@inertiajs/vite": "^3.0.0",
         "@laravel/passkeys": "^0.2.0",

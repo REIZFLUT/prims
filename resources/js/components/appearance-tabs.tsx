@@ -1,45 +1,36 @@
-import type { LucideIcon } from 'lucide-react';
-import { Monitor, Moon, Sun } from 'lucide-react';
-import type { HTMLAttributes } from 'react';
+import { Tab, TabList } from '@fluentui/react-components';
+import {
+    Desktop20Regular,
+    WeatherMoon20Regular,
+    WeatherSunny20Regular,
+} from '@fluentui/react-icons';
+import type { FluentIcon } from '@fluentui/react-icons';
 import type { Appearance } from '@/hooks/use-appearance';
 import { useAppearance } from '@/hooks/use-appearance';
-import { cn } from '@/lib/utils';
 
-export default function AppearanceToggleTab({
-    className = '',
-    ...props
-}: HTMLAttributes<HTMLDivElement>) {
+const options: { value: Appearance; icon: FluentIcon; label: string }[] = [
+    { value: 'light', icon: WeatherSunny20Regular, label: 'Hell' },
+    { value: 'dark', icon: WeatherMoon20Regular, label: 'Dunkel' },
+    { value: 'system', icon: Desktop20Regular, label: 'System' },
+];
+
+export default function AppearanceTabs() {
     const { appearance, updateAppearance } = useAppearance();
 
-    const tabs: { value: Appearance; icon: LucideIcon; label: string }[] = [
-        { value: 'light', icon: Sun, label: 'Hell' },
-        { value: 'dark', icon: Moon, label: 'Dunkel' },
-        { value: 'system', icon: Monitor, label: 'System' },
-    ];
-
     return (
-        <div
-            className={cn(
-                'inline-flex gap-1 rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800',
-                className,
-            )}
-            {...props}
+        <TabList
+            appearance="subtle"
+            selectedValue={appearance}
+            onTabSelect={(_, data) =>
+                updateAppearance(data.value as Appearance)
+            }
+            aria-label="Darstellung"
         >
-            {tabs.map(({ value, icon: Icon, label }) => (
-                <button
-                    key={value}
-                    onClick={() => updateAppearance(value)}
-                    className={cn(
-                        'flex items-center rounded-md px-3.5 py-1.5 transition-colors',
-                        appearance === value
-                            ? 'bg-white shadow-xs dark:bg-neutral-700 dark:text-neutral-100'
-                            : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-black dark:text-neutral-400 dark:hover:bg-neutral-700/60',
-                    )}
-                >
-                    <Icon className="-ml-1 h-4 w-4" />
-                    <span className="ml-1.5 text-sm">{label}</span>
-                </button>
+            {options.map(({ value, icon: Icon, label }) => (
+                <Tab key={value} value={value} icon={<Icon />}>
+                    {label}
+                </Tab>
             ))}
-        </div>
+        </TabList>
     );
 }

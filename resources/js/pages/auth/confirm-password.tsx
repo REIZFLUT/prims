@@ -1,17 +1,17 @@
 import { Form, Head } from '@inertiajs/react';
-import InputError from '@/components/input-error';
-import PasswordInput from '@/components/password-input';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
-import { store } from '@/routes/password/confirm';
+import { Button, Field, Spinner } from '@fluentui/react-components';
 import {
     index as confirmOptions,
     store as confirmStore,
 } from '@/actions/Laravel/Passkeys/Http/Controllers/PasskeyConfirmationController';
+import { useFormStyles } from '@/components/fluent/form-styles';
 import PasskeyVerify from '@/components/passkey-verify';
+import PasswordInput from '@/components/password-input';
+import { store } from '@/routes/password/confirm';
 
 export default function ConfirmPassword() {
+    const styles = useFormStyles();
+
     return (
         <>
             <Head title="Passwort bestätigen" />
@@ -22,15 +22,21 @@ export default function ConfirmPassword() {
                     submit: confirmStore(),
                 }}
                 label="Mit Passkey bestätigen"
-                loadingLabel="Confirming..."
+                loadingLabel="Wird bestätigt…"
                 separator="Oder mit Passwort bestätigen"
             />
 
-            <Form {...store.form()} resetOnSuccess={['password']}>
+            <Form
+                {...store.form()}
+                resetOnSuccess={['password']}
+                className={styles.form}
+            >
                 {({ processing, errors }) => (
-                    <div className="space-y-6">
-                        <div className="grid gap-2">
-                            <Label htmlFor="password">Passwort</Label>
+                    <>
+                        <Field
+                            label="Passwort"
+                            validationMessage={errors.password}
+                        >
                             <PasswordInput
                                 id="password"
                                 name="password"
@@ -38,21 +44,21 @@ export default function ConfirmPassword() {
                                 autoComplete="current-password"
                                 autoFocus
                             />
+                        </Field>
 
-                            <InputError message={errors.password} />
-                        </div>
-
-                        <div className="flex items-center">
-                            <Button
-                                className="w-full"
-                                disabled={processing}
-                                data-test="confirm-password-button"
-                            >
-                                {processing && <Spinner />}
-                                Passwort bestätigen
-                            </Button>
-                        </div>
-                    </div>
+                        <Button
+                            type="submit"
+                            appearance="primary"
+                            className={styles.full}
+                            disabled={processing}
+                            icon={
+                                processing ? <Spinner size="tiny" /> : undefined
+                            }
+                            data-test="confirm-password-button"
+                        >
+                            Passwort bestätigen
+                        </Button>
+                    </>
                 )}
             </Form>
         </>

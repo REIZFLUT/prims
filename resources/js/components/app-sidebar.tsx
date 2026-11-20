@@ -1,25 +1,24 @@
 import { Link } from '@inertiajs/react';
 import {
-    LayoutGrid,
-    ListTree,
-    Package,
-    ShieldCheck,
-    Shapes,
-    Users,
-} from 'lucide-react';
+    NavDrawer,
+    NavDrawerBody,
+    NavDrawerHeader,
+    makeStyles,
+    tokens,
+} from '@fluentui/react-components';
+import {
+    Box20Regular,
+    Grid20Regular,
+    People20Regular,
+    Shapes20Regular,
+    ShieldCheckmark20Regular,
+    TextBulletListTree20Regular,
+} from '@fluentui/react-icons';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
-import { NavUser } from '@/components/nav-user';
-import {
-    Sidebar,
-    SidebarContent,
-    SidebarFooter,
-    SidebarHeader,
-    SidebarMenu,
-    SidebarMenuButton,
-    SidebarMenuItem,
-} from '@/components/ui/sidebar';
+import { useCurrentUrl } from '@/hooks/use-current-url';
 import { usePermissions } from '@/hooks/use-permissions';
+import { toUrl } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { index as productAttributesIndex } from '@/routes/admin/product-attributes';
 import { index as productTypesIndex } from '@/routes/admin/product-types';
@@ -28,69 +27,99 @@ import { index as usersIndex } from '@/routes/admin/users';
 import { index as productsIndex } from '@/routes/products';
 import type { NavItem } from '@/types';
 
-export function AppSidebar() {
+const useStyles = makeStyles({
+    drawer: { height: '100vh', flexShrink: 0 },
+    header: {
+        paddingTop: tokens.spacingVerticalM,
+        paddingBottom: tokens.spacingVerticalS,
+    },
+    logo: { textDecorationLine: 'none' },
+});
+
+/**
+ * Die Navigation links. Auf dem Desktop ist sie fest eingeblendet (und lässt
+ * sich über den Hamburger in der Kopfzeile wegklappen), auf dem Handy legt sie
+ * sich als Overlay über die Seite.
+ */
+export function AppSidebar({
+    open,
+    type,
+    onOpenChange,
+}: {
+    open: boolean;
+    type: 'inline' | 'overlay';
+    onOpenChange: (open: boolean) => void;
+}) {
+    const styles = useStyles();
     const { can } = usePermissions();
+    const { isCurrentOrParentUrl } = useCurrentUrl();
 
     const mainNavItems: NavItem[] = [
-        {
-            title: 'Dashboard',
-            href: dashboard(),
-            icon: LayoutGrid,
-        },
+        { title: 'Dashboard', href: dashboard(), icon: Grid20Regular },
         ...(can('products.view')
-            ? [{ title: 'Produkte', href: productsIndex(), icon: Package }]
+            ? [{ title: 'Produkte', href: productsIndex(), icon: Box20Regular }]
             : []),
     ];
 
     const adminNavItems: NavItem[] = [
         ...(can('users.view')
-            ? [{ title: 'Benutzer', href: usersIndex(), icon: Users }]
+            ? [{ title: 'Benutzer', href: usersIndex(), icon: People20Regular }]
             : []),
         ...(can('roles.view')
-            ? [{ title: 'Rollen', href: rolesIndex(), icon: ShieldCheck }]
+            ? [
+                  {
+                      title: 'Rollen',
+                      href: rolesIndex(),
+                      icon: ShieldCheckmark20Regular,
+                  },
+              ]
             : []),
         ...(can('product_definitions.view')
             ? [
                   {
                       title: 'Produkt-Basistypen',
                       href: productTypesIndex(),
-                      icon: Shapes,
+                      icon: Shapes20Regular,
                   },
-              ]
-            : []),
-        ...(can('product_definitions.view')
-            ? [
                   {
                       title: 'Produkt-Attribute',
                       href: productAttributesIndex(),
-                      icon: ListTree,
+                      icon: TextBulletListTree20Regular,
                   },
               ]
             : []),
     ];
 
-    return (
-        <Sidebar collapsible="icon" variant="inset">
-            <SidebarHeader>
-                <SidebarMenu>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild>
-                            <Link href={dashboard()} prefetch>
-                                <AppLogo />
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                </SidebarMenu>
-            </SidebarHeader>
+    // Gewählt ist der längste passende Eintrag (/products/5 → „Produkte").
+    const selected = [...mainNavItems, ...adminNavItems]
+        .map((item) => toUrl(item.href))
+        .filter((url) => isCurrentOrParentUrl(url))
+        .sort((a, b) => b.length - a.length)[0];
 
-            <SidebarContent>
+    return (
+        <NavDrawer
+            open={open}
+            type={type}
+            onOpenChange={(_, data) => onOpenChange(data.open)}
+            selectedValue={selected ?? ''}
+            className={styles.drawer}
+        >
+            <NavDrawerHeader className={styles.header}>
+                <Link
+                    href={dashboard()}
+                    prefetch
+                    className={styles.logo}
+                    onClick={() => type === 'overlay' && onOpenChange(false)}
+                >
+                    <AppLogo />
+                </Link>
+            </NavDrawerHeader>
+            <NavDrawerBody
+                onClick={() => type === 'overlay' && onOpenChange(false)}
+            >
                 <NavMain items={mainNavItems} />
                 <NavMain items={adminNavItems} label="Verwaltung" />
-            </SidebarContent>
-
-            <SidebarFooter>
-                <NavUser />
-            </SidebarFooter>
-        </Sidebar>
+            </NavDrawerBody>
+        </NavDrawer>
     );
 }

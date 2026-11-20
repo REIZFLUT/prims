@@ -1,78 +1,71 @@
-import { Link } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
+import { Tab, TabList, makeStyles, tokens } from '@fluentui/react-components';
 import type { PropsWithChildren } from 'react';
-import Heading from '@/components/heading';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
+import { Page, PageHeader } from '@/components/fluent/page';
 import { useCurrentUrl } from '@/hooks/use-current-url';
-import { cn, toUrl } from '@/lib/utils';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
-import type { NavItem } from '@/types';
 
-const sidebarNavItems: NavItem[] = [
-    {
-        title: 'Profil',
-        href: edit(),
-        icon: null,
-    },
-    {
-        title: 'Sicherheit',
-        href: editSecurity(),
-        icon: null,
-    },
-    {
-        title: 'Darstellung',
-        href: editAppearance(),
-        icon: null,
-    },
+const tabs = [
+    { title: 'Profil', href: toUrl(edit()) },
+    { title: 'Sicherheit', href: toUrl(editSecurity()) },
+    { title: 'Darstellung', href: toUrl(editAppearance()) },
 ];
 
+const useStyles = makeStyles({
+    body: {
+        display: 'flex',
+        gap: tokens.spacingHorizontalXXXL,
+        '@media (max-width: 767px)': {
+            flexDirection: 'column',
+            gap: tokens.spacingVerticalL,
+        },
+    },
+    nav: { flexShrink: 0, minWidth: '180px' },
+    content: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: tokens.spacingVerticalXXXL,
+        flexGrow: 1,
+        maxWidth: '640px',
+        minWidth: 0,
+    },
+});
+
 export default function SettingsLayout({ children }: PropsWithChildren) {
+    const styles = useStyles();
+    const isMobile = useIsMobile();
     const { isCurrentOrParentUrl } = useCurrentUrl();
 
+    const selected = tabs.find((tab) => isCurrentOrParentUrl(tab.href))?.href;
+
     return (
-        <div className="px-4 py-6">
-            <Heading
+        <Page>
+            <PageHeader
                 title="Einstellungen"
                 description="Profil und Konto verwalten"
             />
 
-            <div className="flex flex-col lg:flex-row lg:space-x-12">
-                <aside className="w-full max-w-xl lg:w-48">
-                    <nav
-                        className="flex flex-col space-y-1 space-x-0"
-                        aria-label="Einstellungen"
-                    >
-                        {sidebarNavItems.map((item, index) => (
-                            <Button
-                                key={`${toUrl(item.href)}-${index}`}
-                                size="sm"
-                                variant="ghost"
-                                asChild
-                                className={cn('w-full justify-start', {
-                                    'bg-muted': isCurrentOrParentUrl(item.href),
-                                })}
-                            >
-                                <Link href={item.href}>
-                                    {item.icon && (
-                                        <item.icon className="h-4 w-4" />
-                                    )}
-                                    {item.title}
-                                </Link>
-                            </Button>
-                        ))}
-                    </nav>
-                </aside>
+            <div className={styles.body}>
+                <TabList
+                    vertical={!isMobile}
+                    selectedValue={selected}
+                    onTabSelect={(_, data) => router.visit(String(data.value))}
+                    className={styles.nav}
+                    aria-label="Einstellungen"
+                >
+                    {tabs.map((tab) => (
+                        <Tab key={tab.href} value={tab.href}>
+                            {tab.title}
+                        </Tab>
+                    ))}
+                </TabList>
 
-                <Separator className="my-6 lg:hidden" />
-
-                <div className="flex-1 md:max-w-2xl">
-                    <section className="max-w-xl space-y-12">
-                        {children}
-                    </section>
-                </div>
+                <section className={styles.content}>{children}</section>
             </div>
-        </div>
+        </Page>
     );
 }

@@ -2,7 +2,7 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import ProductTypeController from '@/actions/App/Http/Controllers/Admin/ProductTypeController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';

@@ -1,15 +1,33 @@
+import {
+    Body1,
+    Button,
+    Card,
+    Field,
+    Input,
+    makeStyles,
+    tokens,
+} from '@fluentui/react-components';
+import { Add20Regular } from '@fluentui/react-icons';
 import { usePasskeyRegister } from '@laravel/passkeys/react';
 import { useState } from 'react';
-import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import type { FormEvent } from 'react';
+
+const useStyles = makeStyles({
+    form: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: tokens.spacingVerticalL,
+    },
+    actions: { display: 'flex', gap: tokens.spacingHorizontalS },
+    muted: { color: tokens.colorNeutralForeground3 },
+});
 
 type Props = {
     onSuccess: () => void;
 };
 
 export default function PasskeyRegistration({ onSuccess }: Props) {
+    const styles = useStyles();
     const [name, setName] = useState(() => {
         const ua = navigator.userAgent;
 
@@ -29,7 +47,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
             { pattern: /Windows/, name: 'Windows' },
         ].find(({ pattern }) => pattern.test(ua))?.name;
 
-        return [browser, os].filter(Boolean).join(' on ') || '';
+        return [browser, os].filter(Boolean).join(' auf ') || '';
     });
 
     const [showForm, setShowForm] = useState(false);
@@ -41,7 +59,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
         },
     });
 
-    const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
 
         if (!name.trim()) {
@@ -58,51 +76,62 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
 
     if (!isSupported) {
         return (
-            <div className="text-sm text-muted-foreground">
+            <Body1 className={styles.muted}>
                 Dieser Browser unterstützt keine Passkeys.
-            </div>
+            </Body1>
         );
     }
 
     if (!showForm) {
         return (
-            <Button variant="outline" onClick={() => setShowForm(true)}>
-                Passkey hinzufügen
-            </Button>
+            <div>
+                <Button
+                    icon={<Add20Regular />}
+                    onClick={() => setShowForm(true)}
+                >
+                    Passkey hinzufügen
+                </Button>
+            </div>
         );
     }
 
     return (
-        <form
-            onSubmit={handleSubmit}
-            className="space-y-4 rounded-lg border border-border bg-muted/50 p-4"
-        >
-            <div className="grid gap-2">
-                <Label htmlFor="passkey-name">Name des Passkeys</Label>
-                <Input
-                    id="passkey-name"
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="z. B. MacBook Pro, iPhone"
-                    className="mt-1 block w-full border-foreground/20"
-                    autoFocus
-                />
-                <p className="text-xs text-muted-foreground">
-                    Der Name hilft dir, den Passkey später wiederzuerkennen.
-                </p>
-            </div>
+        <Card>
+            <form onSubmit={handleSubmit} className={styles.form}>
+                <Field
+                    label="Name des Passkeys"
+                    hint="Der Name hilft dir, den Passkey später wiederzuerkennen."
+                    validationMessage={error ?? undefined}
+                >
+                    <Input
+                        id="passkey-name"
+                        type="text"
+                        value={name}
+                        onChange={(_, data) => setName(data.value)}
+                        placeholder="z. B. MacBook Pro, iPhone"
+                        autoFocus
+                    />
+                </Field>
 
-            {error && <InputError message={error} />}
-
-            <div className="flex gap-2">
-                <Button type="submit" disabled={isLoading || !name.trim()}>
-                    {isLoading ? 'Wird registriert …' : 'Passkey registrieren'}
-                </Button>
-                <Button type="button" variant="ghost" onClick={handleCancel}>
-                    Abbrechen
-                </Button>
-            </div>
-        </form>
+                <div className={styles.actions}>
+                    <Button
+                        type="submit"
+                        appearance="primary"
+                        disabled={isLoading || !name.trim()}
+                    >
+                        {isLoading
+                            ? 'Wird registriert …'
+                            : 'Passkey registrieren'}
+                    </Button>
+                    <Button
+                        type="button"
+                        appearance="subtle"
+                        onClick={handleCancel}
+                    >
+                        Abbrechen
+                    </Button>
+                </div>
+            </form>
+        </Card>
     );
 }

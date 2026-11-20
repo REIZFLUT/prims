@@ -1,64 +1,65 @@
-// Components
 import { Form, Head } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
-import InputError from '@/components/input-error';
+import {
+    Body1,
+    Button,
+    Field,
+    Input,
+    Spinner,
+} from '@fluentui/react-components';
+import { useFormStyles } from '@/components/fluent/form-styles';
 import TextLink from '@/components/text-link';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { login } from '@/routes';
 import { email } from '@/routes/password';
 
 export default function ForgotPassword({ status }: { status?: string }) {
+    const styles = useFormStyles();
+
     return (
         <>
             <Head title="Passwort vergessen" />
 
             {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
+                <Body1 align="center" className={styles.status}>
                     {status}
-                </div>
+                </Body1>
             )}
 
-            <div className="space-y-6">
-                <Form {...email.form()}>
-                    {({ processing, errors }) => (
-                        <>
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">E-Mail-Adresse</Label>
-                                <Input
-                                    id="email"
-                                    type="email"
-                                    name="email"
-                                    autoComplete="off"
-                                    autoFocus
-                                    placeholder="name@beispiel.de"
-                                />
+            <Form {...email.form()} className={styles.form}>
+                {({ processing, errors }) => (
+                    <>
+                        <Field
+                            label="E-Mail-Adresse"
+                            validationMessage={errors.email}
+                        >
+                            <Input
+                                id="email"
+                                type="email"
+                                name="email"
+                                autoComplete="off"
+                                autoFocus
+                                placeholder="name@beispiel.de"
+                            />
+                        </Field>
 
-                                <InputError message={errors.email} />
-                            </div>
+                        <Button
+                            type="submit"
+                            appearance="primary"
+                            className={styles.full}
+                            disabled={processing}
+                            icon={
+                                processing ? <Spinner size="tiny" /> : undefined
+                            }
+                            data-test="email-password-reset-link-button"
+                        >
+                            Link zum Zurücksetzen senden
+                        </Button>
+                    </>
+                )}
+            </Form>
 
-                            <div className="my-6 flex items-center justify-start">
-                                <Button
-                                    className="w-full"
-                                    disabled={processing}
-                                    data-test="email-password-reset-link-button"
-                                >
-                                    {processing && (
-                                        <LoaderCircle className="h-4 w-4 animate-spin" />
-                                    )}
-                                    Link zum Zurücksetzen senden
-                                </Button>
-                            </div>
-                        </>
-                    )}
-                </Form>
-
-                <div className="space-x-1 text-center text-sm text-muted-foreground">
-                    <span>Oder zurück zur</span>
-                    <TextLink href={login()}>Anmeldung</TextLink>
-                </div>
-            </div>
+            <Body1 align="center" className={styles.muted}>
+                Oder zurück zur <TextLink href={login()}>Anmeldung</TextLink>
+            </Body1>
         </>
     );
 }

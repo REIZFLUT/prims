@@ -1,3 +1,23 @@
+import {
+    Body1,
+    Subtitle2,
+    Title3,
+    makeStyles,
+    mergeClasses,
+    tokens,
+} from '@fluentui/react-components';
+
+const useStyles = makeStyles({
+    root: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: tokens.spacingVerticalXXS,
+        margin: 0,
+    },
+    large: { marginBottom: tokens.spacingVerticalXL },
+    description: { color: tokens.colorNeutralForeground3 },
+});
+
 export default function Heading({
     title,
     description,
@@ -7,19 +27,22 @@ export default function Heading({
     description?: string;
     variant?: 'default' | 'small';
 }) {
+    const styles = useStyles();
+
     return (
-        <header className={variant === 'small' ? '' : 'mb-8 space-y-0.5'}>
-            <h2
-                className={
-                    variant === 'small'
-                        ? 'mb-0.5 text-base font-medium'
-                        : 'text-xl font-semibold tracking-tight'
-                }
-            >
-                {title}
-            </h2>
+        <header
+            className={mergeClasses(
+                styles.root,
+                variant !== 'small' && styles.large,
+            )}
+        >
+            {variant === 'small' ? (
+                <Subtitle2 as="h2">{title}</Subtitle2>
+            ) : (
+                <Title3 as="h2">{title}</Title3>
+            )}
             {description && (
-                <p className="text-sm text-muted-foreground">{description}</p>
+                <Body1 className={styles.description}>{description}</Body1>
             )}
         </header>
     );

@@ -1,11 +1,15 @@
 import type { UrlMethodPair } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
+import {
+    Button,
+    Divider,
+    Spinner,
+    makeStyles,
+    tokens,
+} from '@fluentui/react-components';
+import { Key20Regular } from '@fluentui/react-icons';
 import { usePasskeyVerify } from '@laravel/passkeys/react';
-import { KeyRound } from 'lucide-react';
 import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { Spinner } from '@/components/ui/spinner';
 
 type Props = {
     routes?: {
@@ -17,12 +21,24 @@ type Props = {
     separator?: string;
 };
 
+const useStyles = makeStyles({
+    root: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: tokens.spacingVerticalS,
+        textAlign: 'center',
+    },
+    button: { width: '100%' },
+    divider: { color: tokens.colorNeutralForeground3 },
+});
+
 export default function PasskeyVerify({
     routes,
     label,
     loadingLabel,
     separator,
 }: Props = {}) {
+    const styles = useStyles();
     const { verify, isLoading, error, isSupported } = usePasskeyVerify({
         ...(routes && {
             routes: {
@@ -41,34 +57,26 @@ export default function PasskeyVerify({
 
     return (
         <>
-            <div className="grid gap-2">
+            <div className={styles.root}>
                 <Button
                     type="button"
-                    variant="outline"
-                    className="w-full"
+                    className={styles.button}
                     onClick={verify}
                     disabled={isLoading}
+                    icon={
+                        isLoading ? <Spinner size="tiny" /> : <Key20Regular />
+                    }
                 >
-                    {isLoading ? <Spinner /> : <KeyRound className="h-4 w-4" />}
                     {isLoading
                         ? (loadingLabel ?? 'Wird geprüft …')
                         : (label ?? 'Mit Passkey anmelden')}
                 </Button>
-                {error && (
-                    <InputError message={error} className="text-center" />
-                )}
+                <InputError message={error ?? undefined} />
             </div>
 
-            <div className="relative my-6">
-                <div className="absolute inset-0 flex items-center">
-                    <Separator className="w-full" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">
-                        {separator ?? 'Oder mit E-Mail-Adresse'}
-                    </span>
-                </div>
-            </div>
+            <Divider className={styles.divider}>
+                {separator ?? 'Oder mit E-Mail-Adresse'}
+            </Divider>
         </>
     );
 }

@@ -1,58 +1,89 @@
-import { usePage } from '@inertiajs/react';
-import { ChevronsUpDown } from 'lucide-react';
+import { router, usePage } from '@inertiajs/react';
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {
-    SidebarMenu,
-    SidebarMenuButton,
-    SidebarMenuItem,
-    useSidebar,
-} from '@/components/ui/sidebar';
+    Avatar,
+    Button,
+    Menu,
+    MenuDivider,
+    MenuGroup,
+    MenuGroupHeader,
+    MenuItem,
+    MenuList,
+    MenuPopover,
+    MenuTrigger,
+    makeStyles,
+    tokens,
+} from '@fluentui/react-components';
+import { Settings20Regular, SignOut20Regular } from '@fluentui/react-icons';
 import { UserInfo } from '@/components/user-info';
-import { UserMenuContent } from '@/components/user-menu-content';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { logout } from '@/routes';
+import { edit } from '@/routes/profile';
 
+const useStyles = makeStyles({
+    header: {
+        padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalS}`,
+    },
+});
+
+/** Benutzermenü rechts in der Kopfzeile: Einstellungen und Abmelden. */
 export function NavUser() {
     const { auth } = usePage().props;
-    const { state } = useSidebar();
-    const isMobile = useIsMobile();
+    const styles = useStyles();
 
     if (!auth.user) {
         return null;
     }
 
+    const handleLogout = () => {
+        router.flushAll();
+        router.post(logout.url());
+    };
+
     return (
-        <SidebarMenu>
-            <SidebarMenuItem>
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <SidebarMenuButton
-                            size="lg"
-                            className="group text-sidebar-accent-foreground data-[state=open]:bg-sidebar-accent"
-                            data-test="sidebar-menu-button"
-                        >
-                            <UserInfo user={auth.user} />
-                            <ChevronsUpDown className="ml-auto size-4" />
-                        </SidebarMenuButton>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent
-                        className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
-                        align="end"
-                        side={
-                            isMobile
-                                ? 'bottom'
-                                : state === 'collapsed'
-                                  ? 'left'
-                                  : 'bottom'
-                        }
+        <Menu positioning="below-end">
+            <MenuTrigger disableButtonEnhancement>
+                <Button
+                    appearance="transparent"
+                    shape="circular"
+                    aria-label={`Benutzermenü von ${auth.user.name}`}
+                    data-test="sidebar-menu-button"
+                    icon={
+                        <Avatar
+                            name={auth.user.name}
+                            image={
+                                auth.user.avatar
+                                    ? { src: auth.user.avatar }
+                                    : undefined
+                            }
+                            color="colorful"
+                            size={32}
+                        />
+                    }
+                />
+            </MenuTrigger>
+            <MenuPopover>
+                <MenuList>
+                    <MenuGroup>
+                        <MenuGroupHeader className={styles.header}>
+                            <UserInfo user={auth.user} showEmail />
+                        </MenuGroupHeader>
+                    </MenuGroup>
+                    <MenuDivider />
+                    <MenuItem
+                        icon={<Settings20Regular />}
+                        onClick={() => router.visit(edit.url())}
                     >
-                        <UserMenuContent user={auth.user} />
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            </SidebarMenuItem>
-        </SidebarMenu>
+                        Einstellungen
+                    </MenuItem>
+                    <MenuDivider />
+                    <MenuItem
+                        icon={<SignOut20Regular />}
+                        onClick={handleLogout}
+                        data-test="logout-button"
+                    >
+                        Abmelden
+                    </MenuItem>
+                </MenuList>
+            </MenuPopover>
+        </Menu>
     );
 }

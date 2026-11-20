@@ -1,13 +1,12 @@
-import { Link } from '@inertiajs/react';
-import { Fragment } from 'react';
 import {
     Breadcrumb,
+    BreadcrumbButton,
+    BreadcrumbDivider,
     BreadcrumbItem,
-    BreadcrumbLink,
-    BreadcrumbList,
-    BreadcrumbPage,
-    BreadcrumbSeparator,
-} from '@/components/ui/breadcrumb';
+} from '@fluentui/react-components';
+import { Fragment } from 'react';
+import { inertiaClick } from '@/lib/navigation';
+import { toUrl } from '@/lib/utils';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
 
 export function Breadcrumbs({
@@ -15,36 +14,32 @@ export function Breadcrumbs({
 }: {
     breadcrumbs: BreadcrumbItemType[];
 }) {
-    return (
-        <>
-            {breadcrumbs.length > 0 && (
-                <Breadcrumb>
-                    <BreadcrumbList>
-                        {breadcrumbs.map((item, index) => {
-                            const isLast = index === breadcrumbs.length - 1;
+    if (breadcrumbs.length === 0) {
+        return null;
+    }
 
-                            return (
-                                <Fragment key={index}>
-                                    <BreadcrumbItem>
-                                        {isLast ? (
-                                            <BreadcrumbPage>
-                                                {item.title}
-                                            </BreadcrumbPage>
-                                        ) : (
-                                            <BreadcrumbLink asChild>
-                                                <Link href={item.href}>
-                                                    {item.title}
-                                                </Link>
-                                            </BreadcrumbLink>
-                                        )}
-                                    </BreadcrumbItem>
-                                    {!isLast && <BreadcrumbSeparator />}
-                                </Fragment>
-                            );
-                        })}
-                    </BreadcrumbList>
-                </Breadcrumb>
-            )}
-        </>
+    return (
+        <Breadcrumb aria-label="Brotkrumen">
+            {breadcrumbs.map((item, index) => {
+                const isLast = index === breadcrumbs.length - 1;
+
+                return (
+                    <Fragment key={index}>
+                        <BreadcrumbItem>
+                            <BreadcrumbButton
+                                href={isLast ? undefined : toUrl(item.href)}
+                                onClick={
+                                    isLast ? undefined : inertiaClick(item.href)
+                                }
+                                current={isLast}
+                            >
+                                {item.title}
+                            </BreadcrumbButton>
+                        </BreadcrumbItem>
+                        {!isLast && <BreadcrumbDivider />}
+                    </Fragment>
+                );
+            })}
+        </Breadcrumb>
     );
 }

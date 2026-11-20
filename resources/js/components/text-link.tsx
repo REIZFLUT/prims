@@ -1,23 +1,23 @@
 import { Link } from '@inertiajs/react';
+import { makeStyles, mergeClasses, tokens } from '@fluentui/react-components';
 import type { ComponentProps } from 'react';
-import { cn } from '@/lib/utils';
+
+const useStyles = makeStyles({
+    link: {
+        color: tokens.colorBrandForegroundLink,
+        textDecorationLine: 'none',
+        ':hover': {
+            color: tokens.colorBrandForegroundLinkHover,
+            textDecorationLine: 'underline',
+        },
+    },
+});
 
 type Props = ComponentProps<typeof Link>;
 
-export default function TextLink({
-    className = '',
-    children,
-    ...props
-}: Props) {
-    return (
-        <Link
-            className={cn(
-                'text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500',
-                className,
-            )}
-            {...props}
-        >
-            {children}
-        </Link>
-    );
+/** Ein Link im Fluent-Stil, der über Inertia navigiert. */
+export default function TextLink({ className, ...props }: Props) {
+    const styles = useStyles();
+
+    return <Link className={mergeClasses(styles.link, className)} {...props} />;
 }

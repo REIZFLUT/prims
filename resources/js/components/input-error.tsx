@@ -1,17 +1,19 @@
-import type { HTMLAttributes } from 'react';
-import { cn } from '@/lib/utils';
+import { Caption1, makeStyles, tokens } from '@fluentui/react-components';
 
-export default function InputError({
-    message,
-    className = '',
-    ...props
-}: HTMLAttributes<HTMLParagraphElement> & { message?: string }) {
+const useStyles = makeStyles({
+    root: { color: tokens.colorPaletteRedForeground1, display: 'block' },
+});
+
+/**
+ * Fehlermeldung außerhalb eines `Field` (z. B. in Tabellenzellen). In
+ * Formularen gehört die Meldung an `Field validationMessage`.
+ */
+export default function InputError({ message }: { message?: string }) {
+    const styles = useStyles();
+
     return message ? (
-        <p
-            {...props}
-            className={cn('text-sm text-red-600 dark:text-red-400', className)}
-        >
+        <Caption1 className={styles.root} role="alert">
             {message}
-        </p>
+        </Caption1>
     ) : null;
 }

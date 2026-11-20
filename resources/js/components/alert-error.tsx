@@ -1,5 +1,13 @@
-import { AlertCircleIcon } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import {
+    MessageBar,
+    MessageBarBody,
+    MessageBarTitle,
+    makeStyles,
+} from '@fluentui/react-components';
+
+const useStyles = makeStyles({
+    list: { margin: 0, paddingLeft: '1.25em' },
+});
 
 export default function AlertError({
     errors,
@@ -8,17 +16,20 @@ export default function AlertError({
     errors: string[];
     title?: string;
 }) {
+    const styles = useStyles();
+
     return (
-        <Alert variant="destructive">
-            <AlertCircleIcon />
-            <AlertTitle>{title || 'Etwas ist schiefgelaufen.'}</AlertTitle>
-            <AlertDescription>
-                <ul className="list-inside list-disc text-sm">
+        <MessageBar intent="error" layout="multiline">
+            <MessageBarBody>
+                <MessageBarTitle>
+                    {title || 'Etwas ist schiefgelaufen.'}
+                </MessageBarTitle>
+                <ul className={styles.list}>
                     {Array.from(new Set(errors)).map((error, index) => (
                         <li key={index}>{error}</li>
                     ))}
                 </ul>
-            </AlertDescription>
-        </Alert>
+            </MessageBarBody>
+        </MessageBar>
     );
 }

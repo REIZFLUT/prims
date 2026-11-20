@@ -2,7 +2,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import { Layers, Package, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import ProductController from '@/actions/App/Http/Controllers/ProductController';
 import ProductVariantController from '@/actions/App/Http/Controllers/ProductVariantController';
 import AlertError from '@/components/alert-error';

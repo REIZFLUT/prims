@@ -1,46 +1,34 @@
-import { Link } from '@inertiajs/react';
-import {
-    SidebarGroup,
-    SidebarGroupLabel,
-    SidebarMenu,
-    SidebarMenuButton,
-    SidebarMenuItem,
-} from '@/components/ui/sidebar';
-import { useCurrentUrl } from '@/hooks/use-current-url';
-import type { NavItem } from '@/types';
+import { NavItem, NavSectionHeader } from '@fluentui/react-components';
+import { inertiaClick } from '@/lib/navigation';
+import { toUrl } from '@/lib/utils';
+import type { NavItem as NavItemType } from '@/types';
 
+/** Eine Gruppe der Navigation; leer gibt es sie nicht. */
 export function NavMain({
     items,
     label = 'Plattform',
 }: {
-    items: NavItem[];
+    items: NavItemType[];
     label?: string;
 }) {
-    const { isCurrentUrl } = useCurrentUrl();
-
     if (items.length === 0) {
         return null;
     }
 
     return (
-        <SidebarGroup className="px-2 py-0">
-            <SidebarGroupLabel>{label}</SidebarGroupLabel>
-            <SidebarMenu>
-                {items.map((item) => (
-                    <SidebarMenuItem key={item.title}>
-                        <SidebarMenuButton
-                            asChild
-                            isActive={isCurrentUrl(item.href)}
-                            tooltip={{ children: item.title }}
-                        >
-                            <Link href={item.href} prefetch>
-                                {item.icon && <item.icon />}
-                                <span>{item.title}</span>
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                ))}
-            </SidebarMenu>
-        </SidebarGroup>
+        <>
+            <NavSectionHeader>{label}</NavSectionHeader>
+            {items.map((item) => (
+                <NavItem
+                    key={item.title}
+                    value={toUrl(item.href)}
+                    href={toUrl(item.href)}
+                    icon={item.icon ? <item.icon /> : undefined}
+                    onClick={inertiaClick(item.href)}
+                >
+                    {item.title}
+                </NavItem>
+            ))}
+        </>
     );
 }

@@ -1,6 +1,8 @@
 import { router } from '@inertiajs/react';
-import { KeyRound } from 'lucide-react';
+import { Card, makeStyles } from '@fluentui/react-components';
 import { destroy } from '@/actions/Laravel/Passkeys/Http/Controllers/PasskeyRegistrationController';
+import { EmptyState } from '@/components/fluent/empty-state';
+import { Stack } from '@/components/fluent/stack';
 import Heading from '@/components/heading';
 import PasskeyItem from '@/components/passkey-item';
 import PasskeyRegistration from '@/components/passkey-register';
@@ -11,21 +13,12 @@ export type Props = {
     passkeys?: Passkey[];
 };
 
-const EmptyState = () => {
-    return (
-        <div className="p-8 text-center">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted">
-                <KeyRound className="h-7 w-7 text-muted-foreground" />
-            </div>
-            <p className="font-medium">Noch keine Passkeys</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-                Mit einem Passkey meldest du dich ohne Passwort an
-            </p>
-        </div>
-    );
-};
+const useStyles = makeStyles({
+    list: { padding: 0, gap: 0 },
+});
 
 export default function ManagePasskeys(props: Props) {
+    const styles = useStyles();
     const passkeys = props.passkeys ?? [];
 
     const handleDelete = (id: number, onError: () => void) => {
@@ -35,37 +28,36 @@ export default function ManagePasskeys(props: Props) {
         });
     };
 
-    const handleRegisterSuccess = () => {
-        router.reload();
-    };
-
     if (!(props.canManagePasskeys ?? false)) {
         return null;
     }
 
     return (
-        <div className="space-y-6">
+        <Stack gap="l">
             <Heading
                 variant="small"
                 title="Passkeys"
                 description="Passkeys für die Anmeldung ohne Passwort"
             />
 
-            <div className="overflow-hidden rounded-lg border border-border">
-                {passkeys.length > 0 ? (
-                    passkeys.map((passkey) => (
+            {passkeys.length > 0 ? (
+                <Card className={styles.list}>
+                    {passkeys.map((passkey) => (
                         <PasskeyItem
                             key={passkey.id}
                             passkey={passkey}
                             onDelete={handleDelete}
                         />
-                    ))
-                ) : (
-                    <EmptyState />
-                )}
-            </div>
+                    ))}
+                </Card>
+            ) : (
+                <EmptyState>
+                    Noch keine Passkeys. Mit einem Passkey meldest du dich ohne
+                    Passwort an.
+                </EmptyState>
+            )}
 
-            <PasskeyRegistration onSuccess={handleRegisterSuccess} />
-        </div>
+            <PasskeyRegistration onSuccess={() => router.reload()} />
+        </Stack>
     );
 }
