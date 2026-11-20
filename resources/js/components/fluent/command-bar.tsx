@@ -12,8 +12,8 @@ const useStyles = makeStyles({
         flexWrap: 'wrap',
         alignItems: 'center',
         gap: tokens.spacingHorizontalXS,
-        minHeight: '44px',
-        padding: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalS}`,
+        minHeight: '52px',
+        padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalM}`,
     },
     divided: {
         borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,

@@ -15,8 +15,7 @@ export const useTableStyles = makeStyles({
         minWidth: 0,
         maxWidth: '100%',
         overflow: 'hidden',
-        paddingTop: tokens.spacingVerticalS,
-        paddingBottom: tokens.spacingVerticalS,
+        gap: tokens.spacingVerticalXXS,
     },
     actionsCell: { width: '56px', textAlign: 'right' },
     empty: {

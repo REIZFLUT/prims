@@ -29,7 +29,20 @@ export type DataListColumn<T> = {
 const useStyles = makeStyles({
     wrap: { overflowX: 'auto' },
     grid: { minWidth: '640px' },
-    row: { cursor: 'pointer' },
+    row: { cursor: 'pointer', minHeight: '60px' },
+    headerCell: {
+        paddingTop: tokens.spacingVerticalS,
+        paddingBottom: tokens.spacingVerticalS,
+        paddingLeft: tokens.spacingHorizontalM,
+        paddingRight: tokens.spacingHorizontalM,
+        fontWeight: tokens.fontWeightSemibold,
+    },
+    cell: {
+        paddingTop: tokens.spacingVerticalM,
+        paddingBottom: tokens.spacingVerticalM,
+        paddingLeft: tokens.spacingHorizontalM,
+        paddingRight: tokens.spacingHorizontalM,
+    },
     empty: {
         padding: `${tokens.spacingVerticalXXL} ${tokens.spacingHorizontalL}`,
         textAlign: 'center',
@@ -133,7 +146,7 @@ export function DataList<T>({
                 <DataGridHeader>
                     <DataGridRow>
                         {({ renderHeaderCell }) => (
-                            <DataGridHeaderCell>
+                            <DataGridHeaderCell className={styles.headerCell}>
                                 {renderHeaderCell()}
                             </DataGridHeaderCell>
                         )}
@@ -155,7 +168,9 @@ export function DataList<T>({
                             }}
                         >
                             {({ renderCell }) => (
-                                <DataGridCell>{renderCell(item)}</DataGridCell>
+                                <DataGridCell className={styles.cell}>
+                                    {renderCell(item)}
+                                </DataGridCell>
                             )}
                         </DataGridRow>
                     )}

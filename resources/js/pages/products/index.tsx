@@ -56,13 +56,14 @@ type Props = {
 };
 
 const useStyles = makeStyles({
-    filter: { minWidth: '180px' },
-    search: { width: '220px' },
+    filter: { minWidth: '170px', width: '170px' },
+    search: { width: '200px' },
     muted: { color: tokens.colorNeutralForeground3 },
     name: {
         display: 'flex',
         alignItems: 'center',
         gap: tokens.spacingHorizontalS,
+        minWidth: 0,
     },
     nameLink: {
         color: tokens.colorNeutralForeground1,
@@ -84,7 +85,7 @@ const useStyles = makeStyles({
         color: tokens.colorNeutralForeground3,
     },
     footer: {
-        padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalL}`,
+        padding: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalL}`,
         borderTop: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
     },
 });
@@ -141,7 +142,7 @@ export default function ProductsIndex({ products, productTypes }: Props) {
         {
             id: 'name',
             label: 'Name',
-            width: 320,
+            width: 440,
             sortValue: (product) => product.name,
             render: (product) => (
                 <div className={table.stacked}>
@@ -166,7 +167,7 @@ export default function ProductsIndex({ products, productTypes }: Props) {
         {
             id: 'sku',
             label: 'SKU',
-            width: 120,
+            width: 140,
             sortValue: (product) => product.sku ?? '',
             render: (product) => (
                 <Body1 className={styles.muted}>{product.sku ?? '–'}</Body1>
@@ -175,7 +176,7 @@ export default function ProductsIndex({ products, productTypes }: Props) {
         {
             id: 'type',
             label: 'Basistyp',
-            width: 160,
+            width: 180,
             sortValue: (product) => product.type?.label ?? '',
             render: (product) =>
                 product.type ? (
@@ -189,7 +190,7 @@ export default function ProductsIndex({ products, productTypes }: Props) {
         {
             id: 'variants',
             label: 'Varianten',
-            width: 100,
+            width: 120,
             sortValue: (product) => product.variants_count,
             render: (product) => (
                 <Body1 className={styles.variants}>
