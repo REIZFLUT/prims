@@ -126,7 +126,7 @@ class LehrgangSeeder extends Seeder
                     'type' => $definition['type'],
                     'options' => $definition['type'] === 'table'
                         ? ['columns' => $definition['columns']]
-                        : ($definition['options'] ?? null),
+                        : $this->mergedOptions($definition),
                     'unit' => $definition['unit'] ?? null,
                     'applies_to' => $definition['applies_to'],
                     'sort_order' => $index,
@@ -135,6 +135,28 @@ class LehrgangSeeder extends Seeder
         }
 
         return $attributes;
+    }
+
+    /**
+     * Auswahllisten werden ergänzt, nicht ersetzt: Ein anderer Basistyp (z. B.
+     * das InfoProdukt) kann geteilten Feldern eigene Werte hinzugefügt haben,
+     * die ein erneuter Lauf nicht wegnehmen darf.
+     *
+     * @param  array<string, mixed>  $definition
+     * @return array<int, string>|null
+     */
+    private function mergedOptions(array $definition): ?array
+    {
+        $options = $definition['options'] ?? null;
+
+        if (! in_array($definition['type'], ['select', 'multiselect'], true) || $options === null) {
+            return $options;
+        }
+
+        $existing = ProductAttribute::query()->where('key', $definition['key'])->value('options');
+        $existing = is_string($existing) ? json_decode($existing, true) : $existing;
+
+        return array_values(array_unique(array_merge($options, is_array($existing) ? $existing : [])));
     }
 
     /**

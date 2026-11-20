@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Product;
 use App\Models\ProductAttribute;
 use App\Models\ProductType;
+use App\Models\ProductVariant;
 use Database\Seeders\InfoProduktSeeder;
 use Database\Seeders\LehrgangSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -61,8 +62,8 @@ class InfoProduktSeederTest extends TestCase
             ->diff($lehrgang->attributes()->pluck('key'))
             ->values();
 
-        // 26 eigene Felder, alle mit dem eigenen Präfix.
-        $this->assertCount(26, $own);
+        // 40 eigene Felder aus den Blättern 1–5, alle mit dem eigenen Präfix.
+        $this->assertCount(40, $own);
         $this->assertTrue($own->every(fn (string $key) => str_starts_with($key, 'ip_')));
 
         // Veranstaltungsfelder dürfen hier nicht hängen.
@@ -83,12 +84,12 @@ class InfoProduktSeederTest extends TestCase
             $this->assertContains($borrowed, $labels);
         }
 
-        // ... und die eigenen vier.
-        foreach (['Grunddaten Produktinformation', 'Produktart/Standardvariante', 'Details', 'Preiseingaben'] as $own) {
+        // ... und die eigenen fünf, einer je Blatt der Vorlage.
+        foreach (['Grunddaten Produktinformation', 'Produktart/Standardvariante', 'Details', 'Berechnung Preis', 'Preisangaben'] as $own) {
             $this->assertContains($own, $labels);
         }
 
-        $this->assertCount(9, $labels);
+        $this->assertCount(10, $labels);
     }
 
     public function test_it_seeds_the_lbw_product_with_both_editions(): void
@@ -99,7 +100,7 @@ class InfoProduktSeederTest extends TestCase
 
         $this->assertSame('LBW', $product->name);
         $this->assertSame('info_produkt', $product->type->key);
-        $this->assertSame(13, $product->attributeValues()->count());
+        $this->assertSame(20, $product->attributeValues()->count());
 
         $variants = $product->variants()->get();
         $this->assertSame(['Print-Ausgabe', 'Premium-Ausgabe'], $variants->pluck('name')->all());
@@ -129,7 +130,58 @@ class InfoProduktSeederTest extends TestCase
         $this->assertSame(44, $lehrgang->fresh()->attributes()->count());
         $this->assertSame(7, $lehrgang->fresh()->groups()->count());
         $this->assertSame(1, ProductType::query()->where('key', 'info_produkt')->count());
-        $this->assertSame(26, ProductAttribute::query()->where('key', 'like', 'ip_%')->count());
+        $this->assertSame(40, ProductAttribute::query()->where('key', 'like', 'ip_%')->count());
         $this->assertSame(1, Product::query()->where('sku', '1203')->count());
+    }
+
+    public function test_values_and_lists_follow_the_real_pi(): void
+    {
+        $this->seedBothTypes();
+
+        $product = Product::query()->where('sku', '1203')->firstOrFail();
+        $value = fn (Product|ProductVariant $target, string $key) => $target->attributeValues()
+            ->whereHas('attribute', fn ($query) => $query->where('key', $key))
+            ->value('value');
+        $print = $product->variants()->where('sku', '120397')->firstOrFail();
+        $premium = $product->variants()->where('sku', '5120397')->firstOrFail();
+
+        // Blatt 2: Lieferung „entfällt“ (nicht „Update“ – das ist die Serie).
+        $this->assertSame('entfällt', $value($print, 'ip_lieferung'));
+        $this->assertSame('Update', $value($print, 'ip_serie'));
+        $this->assertSame('51203', $value($premium, 'ip_artikelnummer'));
+        $this->assertSame(
+            'Planung und Ausführung nach GEG - Energieberatung für nachhaltige Gebäude, rechnerischer Nachweis und praxisnahe Kommentierung - Premium-Ausgabe, Stand März 2026',
+            $value($premium, 'ip_titel_rechnung'),
+        );
+
+        // Blatt 3: Rechnungszusatz nur bei COS = Ja.
+        $this->assertNull($value($print, 'ip_ergaenzung_rechnungstext_cos'));
+        $this->assertStringStartsWith('Login zum zugehörigen Online-Anteil', $value($premium, 'ip_ergaenzung_rechnungstext_cos'));
+
+        // Blatt 5: MwSt. und Versandkosten sind zwei Spalten.
+        $this->assertSame('7', $value($print, 'ip_mwst'));
+        $this->assertSame('Standard', $value($print, 'ip_versandkosten'));
+
+        // Blatt 4: Eingaben der Preisberechnung am Basisprodukt.
+        $this->assertSame(186, $value($product, 'ip_seitenzahl'));
+        $this->assertCount(3, $value($product, 'ip_zusatzservices'));
+
+        // Wertelisten aus den versteckten Blättern.
+        $options = fn (string $key) => ProductAttribute::query()->where('key', $key)->firstOrFail()->options;
+        $this->assertCount(21, $options('ip_fachbereich_kostenstelle'));
+        $this->assertSame(['Business', 'Consumer'], $options('ip_kundentyp'));
+        $this->assertContains('LL Updates 7 %', $options('ip_forum_order'));
+    }
+
+    public function test_shared_lists_are_extended_and_survive_a_new_lehrgang_run(): void
+    {
+        $this->seedBothTypes();
+
+        $this->seed(LehrgangSeeder::class);
+
+        $this->assertSame(
+            ['Information', 'Education', 'Entertainment', 'Solution'],
+            ProductAttribute::query()->where('key', 'pi_geschaeftsfeld')->firstOrFail()->options,
+        );
     }
 }

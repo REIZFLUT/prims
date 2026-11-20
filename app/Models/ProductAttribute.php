@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $label
  * @property string|null $description
  * @property string $type
- * @property array<string, mixed>|null $options
+ * @property array<array-key, mixed>|null $options Auswahlwerte (Liste) bzw. bei `table` {columns: [...]}
  * @property string|null $unit
  * @property string $applies_to
  * @property int $sort_order
