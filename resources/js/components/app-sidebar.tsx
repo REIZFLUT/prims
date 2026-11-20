@@ -30,10 +30,15 @@ import type { NavItem } from '@/types';
 const useStyles = makeStyles({
     drawer: {
         height: '100%',
+        width: '280px',
         flexShrink: 0,
         borderRight: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
     },
-    body: { paddingTop: tokens.spacingVerticalS },
+    body: {
+        paddingTop: tokens.spacingVerticalL,
+        paddingLeft: tokens.spacingHorizontalS,
+        paddingRight: tokens.spacingHorizontalS,
+    },
     header: {
         paddingTop: tokens.spacingVerticalM,
         paddingBottom: tokens.spacingVerticalS,
@@ -107,7 +112,7 @@ export function AppSidebar({
             type={type}
             onOpenChange={(_, data) => onOpenChange(data.open)}
             selectedValue={selected ?? ''}
-            density="small"
+            density="medium"
             className={styles.drawer}
         >
             {type === 'overlay' && (

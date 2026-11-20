@@ -12,6 +12,9 @@ export const useTableStyles = makeStyles({
     stacked: {
         display: 'flex',
         flexDirection: 'column',
+        minWidth: 0,
+        maxWidth: '100%',
+        overflow: 'hidden',
         paddingTop: tokens.spacingVerticalS,
         paddingBottom: tokens.spacingVerticalS,
     },

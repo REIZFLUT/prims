@@ -74,7 +74,8 @@ const useStyles = makeStyles({
         overflow: 'hidden',
         textOverflow: 'ellipsis',
         whiteSpace: 'nowrap',
-        maxWidth: '480px',
+        display: 'block',
+        maxWidth: '100%',
     },
     variants: {
         display: 'inline-flex',
