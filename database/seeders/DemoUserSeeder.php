@@ -50,7 +50,7 @@ class DemoUserSeeder extends Seeder
         $this->command?->info(sprintf(
             'Demo-Konto bereit: %s (Rolle: %s)',
             $user->email,
-            $role?->name ?? 'keine',
+            $role->name ?? 'keine',
         ));
     }
 }
