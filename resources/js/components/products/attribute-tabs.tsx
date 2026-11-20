@@ -4,7 +4,6 @@ import {
     Caption1,
     Label,
     Tab,
-    TabList,
     makeStyles,
     mergeClasses,
     tokens,
@@ -15,6 +14,7 @@ import {
     Link16Regular,
 } from '@fluentui/react-icons';
 import { useId } from 'react';
+import { ScrollableTabList } from '@/components/fluent/scrollable-tab-list';
 import InputError from '@/components/input-error';
 import AttributeField, {
     type AttributeValue,
@@ -22,9 +22,6 @@ import AttributeField, {
 } from './attribute-field';
 
 const useStyles = makeStyles({
-    tabs: {
-        borderBottom: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
-    },
     grid: {
         display: 'grid',
         gap: `${tokens.spacingVerticalL} ${tokens.spacingHorizontalXL}`,
@@ -154,17 +151,15 @@ export function AttributeTabBar({
     activeTab: string | null;
     onChange: (key: string) => void;
 }) {
-    const styles = useStyles();
-
     if (tabs.length === 0) {
         return null;
     }
 
     return (
-        <TabList
-            className={styles.tabs}
+        <ScrollableTabList
             selectedValue={activeTab ?? undefined}
-            onTabSelect={(_, data) => onChange(String(data.value))}
+            onTabSelect={onChange}
+            ariaLabel="Attributgruppen"
         >
             {tabs.map((tab) => (
                 <Tab
@@ -175,7 +170,7 @@ export function AttributeTabBar({
                     {tab.label}
                 </Tab>
             ))}
-        </TabList>
+        </ScrollableTabList>
     );
 }
 
